@@ -1,0 +1,78 @@
+// Cloudflare Worker: serves the static app, matches places via Kakao Local, and counts affiliate clicks.
+import { rankCandidates } from '../public/match.js';
+
+const MAX_ITEMS = 80;
+const CONCURRENCY = 5;
+
+// Affiliate destinations. Replace with real tracking links after joining each program.
+const GO_LINKS = {
+  esim: 'https://www.airalo.com/south-korea-esim',
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/match' && request.method === 'POST') return handleMatch(request, env);
+    if (url.pathname.startsWith('/go/')) return handleGo(url, env);
+    return env.ASSETS.fetch(request);
+  },
+};
+
+async function handleMatch(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
+  const items = Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS) : [];
+  const clean = items
+    .map(x => ({ name: String(x.name || '').slice(0, 120), note: String(x.note || '').slice(0, 200) }))
+    .filter(x => x.name);
+  let results;
+  try {
+    results = await mapLimit(clean, CONCURRENCY, async item => {
+      const docs = await kakaoKeyword(item.name, env);
+      return { input: item, ...rankCandidates(item, docs) };
+    });
+  } catch (e) {
+    // A failed search must not look like "place not found".
+    console.error('kakao search failed', e.message);
+    return json({ error: 'search_unavailable' }, 502);
+  }
+  const stats = results.reduce((s, r) => (s[r.confidence]++, s), { high: 0, check: 0, none: 0 });
+  count(env, 'match', [stats.high, stats.check, stats.none]);
+  return json({ results, stats });
+}
+
+async function kakaoKeyword(query, env) {
+  const u = `https://dapi.kakao.com/v2/local/search/keyword.json?size=5&query=${encodeURIComponent(query)}`;
+  // In production the key comes from a Worker secret. In the dev container a proxy injects it instead.
+  const auth = env.KAKAO_REST_KEY ? `KakaoAK ${env.KAKAO_REST_KEY}` : 'KakaoAK dev-proxy-injects';
+  const res = await fetch(u, { headers: { Authorization: auth } });
+  if (!res.ok) throw new Error(`kakao ${res.status}`);
+  const data = await res.json();
+  return data.documents || [];
+}
+
+function handleGo(url, env) {
+  const key = url.pathname.slice(4);
+  const dest = GO_LINKS[key];
+  if (!dest) return new Response('Not found', { status: 404 });
+  count(env, 'go', [1], key);
+  return Response.redirect(dest, 302);
+}
+
+// Workers Analytics Engine (free tier). No personal data: event name, optional label, numbers.
+function count(env, event, doubles, label = '') {
+  try { env.STATS?.writeDataPoint({ blobs: [event, label], doubles, indexes: [event] }); } catch {}
+}
+
+async function mapLimit(arr, limit, fn) {
+  const out = new Array(arr.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, arr.length) }, async () => {
+    while (i < arr.length) { const k = i++; out[k] = await fn(arr[k]); }
+  }));
+  return out;
+}
+
+const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8' },
+});

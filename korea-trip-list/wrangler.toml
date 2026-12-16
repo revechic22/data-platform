@@ -1,0 +1,14 @@
+name = "korea-trip-list"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Counts conversions and affiliate clicks (no personal data).
+[[analytics_engine_datasets]]
+binding = "STATS"
+dataset = "korea_trip_list"
+
+# Secret (not in this file): wrangler secret put KAKAO_REST_KEY
