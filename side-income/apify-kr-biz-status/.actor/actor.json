@@ -1,0 +1,9 @@
+{
+  "actorSpecification": 1,
+  "name": "korea-business-registration-status",
+  "title": "Korea Business Registration Status Checker (NTS)",
+  "description": "Bulk-check South Korean business registration numbers against the National Tax Service: active / suspended / closed, VAT type and closure date, in English JSON.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile"
+}

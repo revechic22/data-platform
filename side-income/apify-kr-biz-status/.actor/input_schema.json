@@ -1,0 +1,21 @@
+{
+  "title": "Korea Business Registration Status input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "businessNumbers": {
+      "title": "Business registration numbers",
+      "type": "array",
+      "description": "10-digit Korean business registration numbers (사업자등록번호). Dashes and spaces are fine, e.g. 123-45-67890.",
+      "editor": "stringList",
+      "prefill": ["2208162517"]
+    },
+    "skipInvalid": {
+      "title": "Skip numbers that fail the checksum",
+      "type": "boolean",
+      "description": "Numbers with an invalid check digit are never sent to the API and never charged. Turn off to also output them flagged as invalid_number.",
+      "default": true
+    }
+  },
+  "required": ["businessNumbers"]
+}
