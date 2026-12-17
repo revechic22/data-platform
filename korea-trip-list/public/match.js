@@ -1,4 +1,5 @@
 // Pure helpers shared by the Worker and tests: parse input, score Kakao results.
+import { soundCoverage } from './hangul.js';
 
 /** Minimal RFC 4180 CSV parser (handles quotes, commas and newlines in fields). */
 export function parseCsv(text) {
@@ -126,27 +127,35 @@ export function rankCandidates(item, docs) {
   const q = norm(item.name);
   const sightWanted = wantsSight(item.name);
   const scored = docs.map((d, i) => {
-    let s = 10 - i * 2; // Kakao's own order matters most
+    let s = 10 - (d._rank ?? i) * 2; // Kakao's own order matters most (per search when results were merged)
     const addr = `${d.road_address_name || ''} ${d.address_name || ''}`;
     if (hints.length) s += hints.some(h => addr.includes(h)) ? 6 : -6;
     const pn = norm(d.place_name);
     if (q && pn && (pn.includes(q) || q.includes(pn))) s += 8; // Latin brand names or Korean input
     // "Seoul Forest", "Jagalchi Fish Market": a sight was meant, not a shop or restaurant named after it.
     if (sightWanted && isSight(d, item.name)) s += 5;
+    // "Daelim Changgo" sounds like 대림창고: the strongest sign that an English name means this place.
+    const cov = soundCoverage(item.name, d.place_name);
+    if (cov >= 0.75) s += Math.round(6 * cov);
     // 불국사 over 불국사 다보탑: the place itself beats a spot inside it.
     if (pn.length >= 2 && docs.some(o => o !== d && norm(o.place_name).length > pn.length && norm(o.place_name).startsWith(pn))) s += 3;
-    return { d, s };
+    return { d, s, cov };
   }).sort((a, b) => b.s - a.s);
   const [top, second] = scored;
   const clear = !second || top.s - second.s >= 6;
   // e.g. 경복궁 followed by 경복궁 주차장, 경복궁 매표소: the rest are parts of the top place.
   const topName = norm(top.d.place_name);
-  const partsOfTop = topName.length >= 2 && scored.slice(1).every(x => norm(x.d.place_name).includes(topName));
-  let confidence = docs.length === 1 || clear || partsOfTop ? 'high' : 'check';
+  // Same name elsewhere (서면시장 in 부산 and in 경주) is not a part: it is a second candidate.
+  const district = d => (d.address_name || '').split(' ').slice(0, 2).join(' ');
+  const isPartOfTop = x => { const n = norm(x.d.place_name); return n !== topName && n.includes(topName) && district(x.d) === district(top.d); };
+  const partsOfTop = topName.length >= 2 && scored.slice(1).every(isPartOfTop);
+  // Sounds right and no other result sounds as right (unless it is the same place's part or a hinted branch won clearly).
+  const soundsRight = top.cov >= 0.85 && !scored.slice(1).some(x => x.cov >= 0.85 && !isPartOfTop(x));
+  let confidence = docs.length === 1 || clear || partsOfTop || soundsRight ? 'high' : 'check';
   // A shortened retry query can return one unrelated place; only trust it with some evidence.
   if (item.viaFallback && confidence === 'high') {
     const addr = `${top.d.road_address_name || ''} ${top.d.address_name || ''}`;
-    const evidence = (hints.length && hints.some(h => addr.includes(h))) || (sightWanted && isSight(top.d, item.name));
+    const evidence = (hints.length && hints.some(h => addr.includes(h))) || (sightWanted && isSight(top.d, item.name)) || top.cov >= 0.85;
     if (!evidence) confidence = 'check';
   }
   return { best: toPlace(top.d), candidates: scored.slice(0, 3).map(x => toPlace(x.d)), confidence };
@@ -163,4 +172,22 @@ export function toPlace(d) {
     kakaoUrl: `https://place.map.kakao.com/${d.id}`,
     naverUrl: `https://map.naver.com/p/search/${encodeURIComponent(`${district} ${d.place_name}`.trim())}`,
   };
+}
+
+/**
+ * Places in one list are usually in the same few regions. For results still to be checked, prefer a
+ * candidate in a region where the list's confident results are (봉은사 in 서울, not the one in 원주).
+ */
+export function applyListRegion(results) {
+  const sido = p => (p?.address || '').split(' ')[0];
+  const counts = {};
+  let total = 0;
+  for (const r of results) if (r.confidence === 'high') { counts[sido(r.best)] = (counts[sido(r.best)] || 0) + 1; total++; }
+  if (total < 3) return results;
+  const share = p => (counts[sido(p)] || 0) / total;
+  return results.map(r => {
+    if (r.confidence !== 'check' || share(r.best) >= 0.2) return r;
+    const better = r.candidates.find(c => share(c) >= 0.3);
+    return better ? { ...r, best: better, candidates: [better, ...r.candidates.filter(c => c !== better)] } : r;
+  });
 }

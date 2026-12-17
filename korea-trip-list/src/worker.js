@@ -1,5 +1,6 @@
 // Cloudflare Worker: serves the static app, matches places via Kakao Local, and counts affiliate clicks.
-import { rankCandidates, fallbackQueries, wantsSight, isSight, sightCoreQuery } from '../public/match.js';
+import { rankCandidates, applyListRegion, fallbackQueries, wantsSight, isSight, sightCoreQuery } from '../public/match.js';
+import { koreanQueries } from '../public/hangul.js';
 
 const MAX_ITEMS = 80;
 const CONCURRENCY = 5;
@@ -39,13 +40,26 @@ async function handleMatch(request, env) {
         const more = await kakaoKeyword(core, env);
         if (more.some(d => isSight(d, item.name))) docs = more;
       }
-      return { input: item, ...rankCandidates({ ...item, viaFallback }, docs) };
+      let ranked = rankCandidates({ ...item, viaFallback }, docs);
+      if (ranked.confidence !== 'high') {
+        // Ask Kakao again in Korean: "Seomyeon Market" -> 서면시장. Korean hits go first.
+        const ko = [];
+        for (const q of koreanQueries(item.name, 2)) ko.push(...(await kakaoKeyword(q, env)).map((d, i) => ({ ...d, _rank: i + 1 })));
+        if (ko.length) {
+          const seen = new Set();
+          const merged = [...ko, ...docs.map((d, i) => ({ ...d, _rank: i }))]
+            .filter(d => !seen.has(d.id) && seen.add(d.id)).slice(0, 10);
+          ranked = rankCandidates({ ...item, viaFallback: viaFallback && !ko.length }, merged);
+        }
+      }
+      return { input: item, ...ranked };
     });
   } catch (e) {
     // A failed search must not look like "place not found".
     console.error('kakao search failed', e.message);
     return json({ error: 'search_unavailable' }, 502);
   }
+  results = applyListRegion(results);
   const stats = results.reduce((s, r) => (s[r.confidence]++, s), { high: 0, check: 0, none: 0 });
   count(env, 'match', [stats.high, stats.check, stats.none]);
   return json({ results, stats });

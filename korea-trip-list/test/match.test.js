@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCsv, parseInput, nameFromGoogleUrl, areaHints, rankCandidates, fallbackQueries } from '../public/match.js';
+import { parseCsv, parseInput, nameFromGoogleUrl, areaHints, rankCandidates, fallbackQueries, applyListRegion } from '../public/match.js';
 
 test('parseCsv handles quotes, commas and newlines', () => {
   const rows = parseCsv('Title,Note,URL\n"Cafe, Onion","line1\nline2",https://x\n');
@@ -90,4 +90,13 @@ test('a lone result from a shortened retry needs evidence before it is trusted',
   assert.equal(r.confidence, 'check');
   const ok = rankCandidates({ name: 'London Bagel Museum Anguk', viaFallback: true }, [doc('1', '런던베이글뮤지엄 안국', '서울 종로구 계동 146')]);
   assert.equal(ok.confidence, 'high');
+});
+
+test('applyListRegion prefers a candidate in the region of the rest of the list', () => {
+  const p = (name, address) => ({ name, address });
+  const seoul = { confidence: 'high', best: p('a', '서울 중구 1'), candidates: [] };
+  const amb = { confidence: 'check', best: p('봉은사', '강원특별자치도 원주시 1'), candidates: [p('봉은사', '강원특별자치도 원주시 1'), p('봉은사', '서울 강남구 1')] };
+  const out = applyListRegion([seoul, seoul, seoul, amb]);
+  assert.equal(out[3].best.address, '서울 강남구 1');
+  assert.equal(out[3].confidence, 'check');
 });
