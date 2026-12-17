@@ -1,6 +1,12 @@
 // Cloudflare Worker: serves the static app, matches places via Kakao Local, and counts affiliate clicks.
 import { rankCandidates, applyListRegion, fallbackQueries, wantsSight, isSight, sightCoreQuery } from '../public/match.js';
 import { koreanQueries } from '../public/hangul.js';
+import { makeIndex, lookup, koQuery } from '../public/dict.js';
+import dictData from './data/en-ko-dict.json' with { type: 'json' };
+
+// English -> Korean names from Korea Tourism Organization open data (scripts/build-dict.mjs).
+let dictIndex;
+const dict = () => (dictIndex ||= makeIndex(dictData));
 
 const MAX_ITEMS = 80;
 const CONCURRENCY = 5;
@@ -29,7 +35,13 @@ async function handleMatch(request, env) {
   let results;
   try {
     results = await mapLimit(clean, CONCURRENCY, async item => {
+      const hints = env.NO_DICT || /[가-힣]/.test(item.name) ? [] : lookup(dict(), item.name);
+      const firm = hints.filter(h => h.how !== 'loose');
+      // Only firm hints (same English name or all its words) count as evidence when ranking.
+      item = { ...item, hints: firm };
       let docs = await kakaoKeyword(item.name, env);
+      // Search KTO's Korean name too: Kakao finds Korean names far more reliably than English ones.
+      if (firm.length) docs = await withKorean(docs, firm, env);
       let viaFallback = false;
       for (const q of docs.length ? [] : fallbackQueries(item.name)) {
         docs = await kakaoKeyword(q, env);
@@ -41,6 +53,11 @@ async function handleMatch(request, env) {
         if (more.some(d => isSight(d, item.name))) docs = more;
       }
       let ranked = rankCandidates({ ...item, viaFallback }, docs);
+      if (ranked.confidence !== 'high' && hints.length > firm.length) {
+        // Loose hints ("Cheong Wa Dae Chilgung Shrine" for "Cheong Wa Dae") only add candidates, after the others.
+        docs = await withKorean(docs, hints.filter(h => h.how === 'loose'), env, true);
+        ranked = rankCandidates({ ...item, viaFallback }, docs);
+      }
       if (ranked.confidence !== 'high') {
         // Ask Kakao again in Korean: "Seomyeon Market" -> 서면시장. Korean hits go first.
         const ko = [];
@@ -52,7 +69,8 @@ async function handleMatch(request, env) {
           ranked = rankCandidates({ ...item, viaFallback: viaFallback && !ko.length }, merged);
         }
       }
-      return { input: item, ...ranked };
+      const { hints: _h, ...input } = item;
+      return { input, ...ranked };
     });
   } catch (e) {
     // A failed search must not look like "place not found".
@@ -63,6 +81,20 @@ async function handleMatch(request, env) {
   const stats = results.reduce((s, r) => (s[r.confidence]++, s), { high: 0, check: 0, none: 0 });
   count(env, 'match', [stats.high, stats.check, stats.none]);
   return json({ results, stats });
+}
+
+/** Kakao results for the hints' Korean names, put before (or after) the English-search results, no duplicates. */
+async function withKorean(docs, hints, env, after = false) {
+  const ko = [];
+  for (const q of [...new Set(hints.slice(0, 2).map(h => koQuery(h.ko)).filter(Boolean))]) {
+    ko.push(...(await kakaoKeyword(q, env)).map((d, i) => ({ ...d, _rank: i })));
+  }
+  if (!ko.length) return docs;
+  const seen = new Set();
+  const prev = docs.map((d, i) => ({ ...d, _rank: d._rank ?? i }));
+  // Results from a loose hint are marked: on their own they are not enough to confirm a match.
+  const merged = after ? [...prev, ...ko.map(d => ({ ...d, _rank: d._rank + prev.length, _loose: true }))] : [...ko, ...prev];
+  return merged.filter(d => !seen.has(d.id) && seen.add(d.id)).slice(0, 10);
 }
 
 async function kakaoKeyword(query, env) {

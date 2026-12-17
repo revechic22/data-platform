@@ -24,7 +24,7 @@ http.createServer(async (req, res) => {
   const request = new Request(`http://localhost:${PORT}${req.url}`, {
     method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined,
   });
-  const response = await worker.fetch(request, { ASSETS, KAKAO_REST_KEY: process.env.KAKAO_REST_KEY }, {});
+  const response = await worker.fetch(request, { ASSETS, KAKAO_REST_KEY: process.env.KAKAO_REST_KEY, NO_DICT: process.env.NO_DICT }, {});
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(PORT, () => console.log(`http://localhost:${PORT}`));

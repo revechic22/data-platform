@@ -1,5 +1,6 @@
 // Pure helpers shared by the Worker and tests: parse input, score Kakao results.
 import { soundCoverage } from './hangul.js';
+import { koQuery, metres } from './dict.js';
 
 /** Minimal RFC 4180 CSV parser (handles quotes, commas and newlines in fields). */
 export function parseCsv(text) {
@@ -137,9 +138,12 @@ export function rankCandidates(item, docs) {
     // "Daelim Changgo" sounds like 대림창고: the strongest sign that an English name means this place.
     const cov = soundCoverage(item.name, d.place_name);
     if (cov >= 0.75) s += Math.round(6 * cov);
+    // Korea Tourism Organization's own English name for this place (see dict.js).
+    const hint = hintFor(d, item.hints);
+    if (hint) s += hint.strong ? (hint.named ? 8 : 0) + (hint.near ? 6 : 0) : (hint.named && hint.near ? 6 : 0);
     // 불국사 over 불국사 다보탑: the place itself beats a spot inside it.
     if (pn.length >= 2 && docs.some(o => o !== d && norm(o.place_name).length > pn.length && norm(o.place_name).startsWith(pn))) s += 3;
-    return { d, s, cov };
+    return { d, s, cov, hint };
   }).sort((a, b) => b.s - a.s);
   const [top, second] = scored;
   const clear = !second || top.s - second.s >= 6;
@@ -151,14 +155,35 @@ export function rankCandidates(item, docs) {
   const partsOfTop = topName.length >= 2 && scored.slice(1).every(isPartOfTop);
   // Sounds right and no other result sounds as right (unless it is the same place's part or a hinted branch won clearly).
   const soundsRight = top.cov >= 0.85 && !scored.slice(1).some(x => x.cov >= 0.85 && !isPartOfTop(x));
-  let confidence = docs.length === 1 || clear || partsOfTop || soundsRight ? 'high' : 'check';
-  // A shortened retry query can return one unrelated place; only trust it with some evidence.
-  if (item.viaFallback && confidence === 'high') {
+  // KTO lists this English name for a place of the same Korean name at the same spot.
+  const dictConfirmed = top.hint?.strong && top.hint.named && top.hint.near && !scored.slice(1).some(x => x.hint?.strong && x.hint.named && x.hint.near && !isPartOfTop(x));
+  let confidence = docs.length === 1 || clear || partsOfTop || soundsRight || dictConfirmed ? 'high' : 'check';
+  // A shortened retry query (or a loose dictionary hint) can return one unrelated place; only trust it with some evidence.
+  if ((item.viaFallback || top.d._loose) && confidence === 'high') {
     const addr = `${top.d.road_address_name || ''} ${top.d.address_name || ''}`;
-    const evidence = (hints.length && hints.some(h => addr.includes(h))) || (sightWanted && isSight(top.d, item.name)) || top.cov >= 0.85;
+    const evidence = (hints.length && hints.some(h => addr.includes(h))) || (sightWanted && isSight(top.d, item.name)) || top.cov >= 0.85 || dictConfirmed;
     if (!evidence) confidence = 'check';
   }
   return { best: toPlace(top.d), candidates: scored.slice(0, 3).map(x => toPlace(x.d)), confidence };
+}
+
+/**
+ * Does this Kakao result look like one of the dictionary hints? strong: the hint is the same English name
+ * (or all its words); named: same Korean name; near: within 1 km of KTO's coordinates.
+ */
+function hintFor(d, hints) {
+  if (!hints?.length) return null;
+  const pn = norm(d.place_name);
+  let best = null;
+  for (const h of hints) {
+    const kn = norm(koQuery(h.ko));
+    const named = !!pn && !!kn && (pn === kn || (kn.length >= 2 && pn.length >= 2 && (pn.includes(kn) || kn.includes(pn))));
+    const near = d.x && d.y ? metres(Number(d.x), Number(d.y), h.x, h.y) <= 1000 : false;
+    const r = { strong: h.how !== 'loose', named, near };
+    const rank = x => (x.strong ? 4 : 0) + (x.named ? 2 : 0) + (x.near ? 1 : 0);
+    if (!best || rank(r) > rank(best)) best = r;
+  }
+  return best.named || best.near ? best : null;
 }
 
 export function toPlace(d) {

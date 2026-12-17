@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 const set = JSON.parse(fs.readFileSync(process.argv[2]));
-const r = await fetch('http://localhost:8787/api/match', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({items: set.map(([n])=>({name:n,note:''}))})});
+const r = await fetch(`http://localhost:${process.env.PORT||8787}/api/match`, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({items: set.map(([n])=>({name:n,note:''}))})});
 const j = await r.json();
 if (!r.ok) { console.log(r.status, j); process.exit(1); }
 const nz = s => (s||'').replace(/\s/g,'');
