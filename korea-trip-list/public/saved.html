@@ -111,7 +111,7 @@
 </div>
 
 <script type="module">
-import { parseSavedText, mergeItems, region, toAiTable, toMyMapsCsv } from '/saved-parse.js';
+import { parseSavedText, parseHeader, mergeItems, region, toAiTable, toMyMapsCsv } from '/saved-parse.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'saved_places_v1';
@@ -126,7 +126,7 @@ const toast = msg => { const t = document.createElement('div'); t.className = 't
 const HOWTO = {
   naver: {
     pc: ['컴퓨터에서 <b>map.naver.com</b> 접속 → 왼쪽 <b>저장</b>', '꺼낼 목록을 누르고, <b>맨 아래까지</b> 내리기 (키보드 End 키를 여러 번 누르면 빠릅니다)', '목록 첫 장소 이름부터 마지막 주소까지 <b>마우스로 끌어서 선택</b> → Ctrl+C', '아래 칸에 붙여넣기 (Ctrl+V)'],
-    phone: ['휴대폰 앱에서는 글자 복사가 안 됩니다.', '<b>휴대폰 인터넷(크롬·사파리)</b>에서 <b>m.map.naver.com</b> 접속 → 로그인 → 저장', '목록을 열고 <b>맨 아래까지</b> 내리기', '첫 장소 이름을 <b>길게 눌러</b> 선택 → 손잡이를 마지막 주소까지 끌기 → 복사', '아래 칸을 길게 눌러 붙여넣기'],
+    phone: ['네이버지도 앱 → <b>저장</b> → 꺼낼 목록 → <b>공유</b> → <b>링크 복사</b>', '<b>크롬(또는 사파리)</b> 주소창에 링크를 붙여넣고 열기 ("앱 열기"는 누르지 마세요)', '목록을 <b>맨 아래까지</b> 내리기 (내려야 나머지 장소가 나타납니다)', '맨 위 목록 이름을 <b>길게 눌러</b> 선택 → 손잡이를 맨 아래까지 끌기 → 복사', '아래 칸을 길게 눌러 붙여넣기'],
   },
   kakao: {
     pc: ['컴퓨터에서 <b>map.kakao.com</b> 접속 → 로그인 → <b>즐겨찾기</b>', '꺼낼 폴더를 열고 <b>맨 아래까지</b> 내리기', '첫 장소부터 마지막 주소까지 <b>마우스로 끌어서 선택</b> → Ctrl+C', '아래 칸에 붙여넣기 (Ctrl+V)'],
@@ -160,7 +160,11 @@ function renderProgress() {
 $('expected').oninput = e => { state.expected = e.target.value; save(); renderProgress(); };
 $('listName').oninput = e => { state.listName = e.target.value; save(); };
 $('addBtn').onclick = () => {
-  const { items } = parseSavedText($('paste').value);
+  const pasted = $('paste').value;
+  const head = parseHeader(pasted); // share page header: list name and place count
+  if (head.expected && !state.expected) { state.expected = head.expected; $('expected').value = head.expected; }
+  if (head.listName && !state.listName) { state.listName = head.listName; $('listName').value = head.listName; }
+  const { items } = parseSavedText(pasted);
   if (!items.length) { toast('장소를 찾지 못했어요. 주소까지 함께 복사해 주세요.'); return; }
   const r = mergeItems(state.items, items);
   state.items = r.list; save();

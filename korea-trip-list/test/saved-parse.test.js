@@ -71,3 +71,27 @@ test('outputs: region, AI table and My Maps CSV', () => {
   assert.equal(csv.split('\n')[0], 'Name,Category,Address');
   assert.ok(csv.includes('"운봉산장","육류,고기요리","서울특별시 동작구 노량진동 310-99"'));
 });
+
+// Real text copied on a phone from a Naver Map share link (pages.map.naver.com), 2026-12-17.
+import { readFileSync } from 'node:fs';
+import { parseHeader, splitDoubledName } from '../public/saved-parse.js';
+const SHARE = readFileSync(new URL('./fixtures/naver-share-mobile-2026-12-17.txt', import.meta.url), 'utf8');
+
+test('mobile share page: every place, name/category/address split', () => {
+  const { items, skipped } = parseSavedText(SHARE);
+  assert.equal(items.length, 20);
+  assert.deepEqual(skipped, []);
+  assert.deepEqual([items[1].title, items[1].categoryGuess, items[1].address],
+    ['야탑 골목족발포차', '족발,보쌈', '경기도 성남시 분당구 야탑동 373-2 101호']);
+  assert.deepEqual([items[5].title, items[5].categoryGuess], ['동해막국수', '막국수']);
+  assert.equal(items[0].address, '경기도 의왕시 내손동 46-2 1층');
+});
+
+test('mobile share page header gives list name and count', () => {
+  assert.deepEqual(parseHeader(SHARE), { expected: 364, listName: '아이와 갈만한 식당' });
+});
+
+test('splitDoubledName takes the longest repeat', () => {
+  assert.deepEqual(splitDoubledName('도도도도카페도도도도카페카페'), { title: '도도도도카페', category: '카페' });
+  assert.equal(splitDoubledName('그냥 한 줄'), null);
+});
