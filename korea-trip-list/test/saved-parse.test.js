@@ -95,3 +95,14 @@ test('splitDoubledName takes the longest repeat', () => {
   assert.deepEqual(splitDoubledName('도도도도카페도도도도카페카페'), { title: '도도도도카페', category: '카페' });
   assert.equal(splitDoubledName('그냥 한 줄'), null);
 });
+
+test('mobile share page, 100 places copied in one go', () => {
+  const full = readFileSync(new URL('./fixtures/naver-share-mobile-full-2026-12-17.txt', import.meta.url), 'utf8');
+  const { items, skipped } = parseSavedText(full);
+  assert.equal(items.length, 100);
+  assert.deepEqual(skipped, []);
+  const gom = items.find(i => i.title === '곰만두'); // no status line before the address
+  assert.equal(gom.address, '경기도 의왕시 삼동 115-1');
+  // the 20 from the first copy merge without duplicates
+  assert.equal(mergeItems(parseSavedText(SHARE).items, items).added, 80);
+});

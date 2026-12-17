@@ -16,7 +16,7 @@ const ADDRESS_RE = new RegExp(
 const STATUS = ['곧 브레이크타임', '곧 영업 종료', '곧 영업 시작', '오늘 휴무', '영업 종료', '영업 전', '영업 중', '브레이크타임', '24시간 영업', '정보 없음', '휴무'];
 // Badges the mobile share page glues between the name and the category.
 const BADGES = ['예약', '주문', '톡톡', '쿠폰', '배달', '포장'];
-const NOISE_LINE = /^(NAVER|공유|전체 공개|일부 공개|비공개|저장된 장소 수|\d[\d,]*개|지도앱에서 보면 더 편리해요\.?|\d+(?:\.\d+)?\s*k?m|예약|쿠폰|톡톡|주문|배달|포장|N\s*Pay|네이버페이|리뷰\s*[\d,]+|방문자\s*리뷰.*|블로그\s*리뷰.*|별점.*|[\d.]+\s*km|사진|메모|편집|공유|길찾기|출발|도착|저장|저장됨|더보기|\d+\/\d+|[·•|]+)$/;
+const NOISE_LINE = /^(document:|NAVER|공유|전체 공개|일부 공개|비공개|저장된 장소 수|\d[\d,]*개|지도앱에서 보면 더 편리해요\.?|\d+(?:\.\d+)?\s*k?m|예약|쿠폰|톡톡|주문|배달|포장|N\s*Pay|네이버페이|리뷰\s*[\d,]+|방문자\s*리뷰.*|블로그\s*리뷰.*|별점.*|[\d.]+\s*km|사진|메모|편집|공유|길찾기|출발|도착|저장|저장됨|더보기|\d+\/\d+|[·•|]+)$/;
 
 /** Clean one line: drop status words and separators that sit before an address. */
 function stripStatus(s) {
