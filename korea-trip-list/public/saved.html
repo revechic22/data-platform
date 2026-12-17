@@ -81,6 +81,7 @@
     <details>
       <summary class="muted">구글 지도로 옮기기 (파일 받기)</summary>
       <button class="big" id="csvBtn">구글 지도용 파일 받기</button>
+      <button class="big" id="csvCopyBtn">파일이 안 받아지면: 내용 복사</button>
       <ol class="howto">
         <li>컴퓨터에서 <b>google.com/mymaps</b> 접속 → "새 지도 만들기"</li>
         <li>"가져오기" → 받은 파일 올리기</li>
@@ -114,9 +115,11 @@ import { parseSavedText, mergeItems, region, toAiTable, toMyMapsCsv } from '/sav
 
 const $ = id => document.getElementById(id);
 const STORE = 'saved_places_v1';
-let state = JSON.parse(localStorage.getItem(STORE) || 'null') || { app: null, dev: 'pc', items: [], listName: '', expected: null };
+const blank = () => ({ app: null, dev: 'pc', items: [], listName: '', expected: null });
+let state;
+try { state = JSON.parse(localStorage.getItem(STORE) || 'null') || blank(); } catch { state = blank(); }
 let pickedRegions = new Set();
-const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 const show = id => ['s1', 's2', 's3'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 const toast = msg => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2500); };
 
@@ -212,9 +215,18 @@ $('csvBtn').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `${state.listName || '저장장소'}.csv`; a.click();
 };
+// Where downloads are blocked, the same CSV can be copied and pasted into a file.
+$('csvCopyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(toMyMapsCsv(selected())); toast('복사했어요. 메모장에 붙여넣고 .csv로 저장하세요'); }
+  catch { toast('복사가 막혔어요. 컴퓨터에서 다시 해 주세요'); }
+};
+// Two taps instead of confirm(): some embedded browsers block dialogs.
+let resetArmed = false;
 $('resetBtn').onclick = () => {
-  if (!confirm('꺼낸 장소를 모두 지우고 처음부터 할까요?')) return;
-  localStorage.removeItem(STORE); location.reload();
+  if (!resetArmed) { resetArmed = true; $('resetBtn').textContent = '한 번 더 누르면 모두 지워요'; setTimeout(() => { resetArmed = false; $('resetBtn').textContent = '처음부터 다시'; }, 4000); return; }
+  try { localStorage.removeItem(STORE); } catch {}
+  state = blank(); pickedRegions.clear(); $('paste').value = ''; $('expected').value = ''; $('listName').value = '';
+  resetArmed = false; $('resetBtn').textContent = '처음부터 다시'; renderProgress(); show('s1');
 };
 
 // ---- boot: continue where the user left off ----
