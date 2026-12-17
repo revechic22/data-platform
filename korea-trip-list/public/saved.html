@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네이버·카카오 저장한 장소 꺼내기 | AI로 동선 짜기</title>
+<meta name="description" content="네이버지도·카카오맵에 저장한 장소를 한 번에 꺼내서 AI에게 동선을 물어보거나 구글 지도로 옮기세요. 가입 없이 무료.">
+<style>
+  :root { --fg:#111; --muted:#555; --line:#ddd; --accent:#03a94f; --accent2:#1a73e8; --warn:#b25e00; --bg:#f6f7f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:19px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 80px; }
+  h1 { font-size:1.55rem; line-height:1.35; margin:4px 0 8px; }
+  h2 { font-size:1.3rem; margin:0 0 12px; }
+  p { margin:8px 0; }
+  .muted { color:var(--muted); font-size:.95rem; }
+  .step { background:#fff; border-radius:16px; padding:20px; margin:16px 0; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .stepno { display:inline-block; background:var(--accent); color:#fff; border-radius:99px; padding:2px 12px; font-size:.9rem; font-weight:700; margin-bottom:8px; }
+  .big { display:block; width:100%; font:inherit; font-weight:700; font-size:1.15rem; padding:18px; border-radius:14px; border:2px solid var(--line); background:#fff; color:var(--fg); margin:10px 0; cursor:pointer; text-align:center; text-decoration:none; }
+  .big.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .big.blue { background:var(--accent2); border-color:var(--accent2); color:#fff; }
+  .big[aria-pressed="true"] { border-color:var(--accent); background:#eafaf1; }
+  ol.howto { padding-left:1.3em; } ol.howto li { margin:8px 0; }
+  textarea { width:100%; min-height:160px; font:inherit; font-size:1rem; padding:12px; border:2px solid var(--line); border-radius:12px; }
+  input[type=number], input[type=text] { font:inherit; padding:10px 12px; border:2px solid var(--line); border-radius:10px; width:100%; }
+  .count { font-size:1.4rem; font-weight:800; }
+  .ok { color:var(--accent); } .bad { color:var(--warn); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+  .chip { font:inherit; font-size:1rem; border:2px solid var(--line); background:#fff; border-radius:99px; padding:6px 14px; cursor:pointer; }
+  .chip[aria-pressed="true"] { border-color:var(--accent); background:#eafaf1; font-weight:700; }
+  .place { border-top:1px solid var(--line); padding:10px 0; }
+  .place b { font-size:1.1rem; } .place div { font-size:.95rem; color:var(--muted); }
+  .hidden { display:none !important; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111; color:#fff; padding:12px 20px; border-radius:99px; font-size:1rem; z-index:9; }
+</style>
+</head>
+<body>
+<main>
+  <h1>저장한 장소, 한 번에 꺼내서<br>AI에게 동선 물어보기</h1>
+  <p class="muted">네이버지도·카카오맵에 저장한 곳을 꺼내 줍니다. 가입 없이 무료이고, 저장한 목록은 이 휴대폰에만 남습니다.</p>
+
+  <!-- 1. 어떤 앱 -->
+  <section class="step" id="s1">
+    <span class="stepno">1단계</span>
+    <h2>어느 지도에 저장하셨나요?</h2>
+    <button class="big" data-app="naver">네이버지도</button>
+    <button class="big" data-app="kakao">카카오맵</button>
+  </section>
+
+  <!-- 2. 꺼내는 방법 -->
+  <section class="step hidden" id="s2">
+    <span class="stepno">2단계</span>
+    <h2>목록 글자를 복사해 오세요</h2>
+    <div class="chips" role="group" aria-label="기기">
+      <button class="chip" data-dev="pc" aria-pressed="true">컴퓨터</button>
+      <button class="chip" data-dev="phone" aria-pressed="false">휴대폰</button>
+    </div>
+    <ol class="howto" id="howto"></ol>
+    <p><b>목록에 몇 곳이 있나요?</b> <span class="muted">(목록 이름 아래 숫자)</span></p>
+    <input type="number" id="expected" inputmode="numeric" placeholder="예: 193">
+    <p><b>목록 이름</b> <span class="muted">(선택)</span></p>
+    <input type="text" id="listName" placeholder="예: 어른들">
+    <p><b>여기에 붙여넣기</b> <span class="muted">(여러 번 나눠 넣어도 됩니다)</span></p>
+    <textarea id="paste" placeholder="길게 눌러서 '붙여넣기'"></textarea>
+    <button class="big primary" id="addBtn">꺼내기</button>
+    <p id="progress" class="count"></p>
+    <p id="progressNote"></p>
+    <button class="big hidden" id="toResult">다 넣었어요 → 결과 보기</button>
+  </section>
+
+  <!-- 3. 결과 -->
+  <section class="step hidden" id="s3">
+    <span class="stepno">3단계</span>
+    <h2 id="resultTitle">꺼낸 장소</h2>
+    <p class="muted">지역을 고르면 그 지역만 AI에게 보냅니다.</p>
+    <div class="chips" id="regions"></div>
+    <p><b>AI에게 무엇을 물어볼까요?</b></p>
+    <button class="big blue" data-ask="kids">아이랑 갈 곳 골라 동선 짜기</button>
+    <button class="big blue" data-ask="parents">부모님 모시고 갈 식당 고르기</button>
+    <button class="big blue" data-ask="free">내가 직접 질문하기</button>
+    <details>
+      <summary class="muted">구글 지도로 옮기기 (파일 받기)</summary>
+      <button class="big" id="csvBtn">구글 지도용 파일 받기</button>
+      <ol class="howto">
+        <li>컴퓨터에서 <b>google.com/mymaps</b> 접속 → "새 지도 만들기"</li>
+        <li>"가져오기" → 받은 파일 올리기</li>
+        <li>위치 기준은 "Address(주소)", 제목은 "Name(이름)" 선택</li>
+      </ol>
+    </details>
+    <div id="placeList"></div>
+    <button class="big" id="resetBtn">처음부터 다시</button>
+  </section>
+
+  <p class="muted">네이버·카카오와 관계없는 개인이 만든 도구입니다. 장소 정보는 서버에 저장하지 않습니다.</p>
+</main>
+
+<div id="askModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10">
+  <div class="step" style="width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0">
+    <h2 id="askCopied">✅ 질문과 목록을 복사했어요</h2>
+    <textarea id="askText" class="hidden" readonly></textarea>
+    <ol class="howto">
+      <li>아래 버튼으로 AI를 여세요</li>
+      <li>입력칸을 <b>길게 눌러 "붙여넣기"</b></li>
+      <li><b>보내기</b>를 누르면 끝!</li>
+    </ol>
+    <a class="big blue" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a>
+    <a class="big" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a>
+    <button class="big" id="askClose">닫기</button>
+  </div>
+</div>
+
+<script type="module">
+import { parseSavedText, mergeItems, region, toAiTable, toMyMapsCsv } from '/saved-parse.js';
+
+const $ = id => document.getElementById(id);
+const STORE = 'saved_places_v1';
+let state = JSON.parse(localStorage.getItem(STORE) || 'null') || { app: null, dev: 'pc', items: [], listName: '', expected: null };
+let pickedRegions = new Set();
+const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+const show = id => ['s1', 's2', 's3'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+const toast = msg => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2500); };
+
+const HOWTO = {
+  naver: {
+    pc: ['컴퓨터에서 <b>map.naver.com</b> 접속 → 왼쪽 <b>저장</b>', '꺼낼 목록을 누르고, <b>맨 아래까지</b> 내리기 (키보드 End 키를 여러 번 누르면 빠릅니다)', '목록 첫 장소 이름부터 마지막 주소까지 <b>마우스로 끌어서 선택</b> → Ctrl+C', '아래 칸에 붙여넣기 (Ctrl+V)'],
+    phone: ['휴대폰 앱에서는 글자 복사가 안 됩니다.', '<b>휴대폰 인터넷(크롬·사파리)</b>에서 <b>m.map.naver.com</b> 접속 → 로그인 → 저장', '목록을 열고 <b>맨 아래까지</b> 내리기', '첫 장소 이름을 <b>길게 눌러</b> 선택 → 손잡이를 마지막 주소까지 끌기 → 복사', '아래 칸을 길게 눌러 붙여넣기'],
+  },
+  kakao: {
+    pc: ['컴퓨터에서 <b>map.kakao.com</b> 접속 → 로그인 → <b>즐겨찾기</b>', '꺼낼 폴더를 열고 <b>맨 아래까지</b> 내리기', '첫 장소부터 마지막 주소까지 <b>마우스로 끌어서 선택</b> → Ctrl+C', '아래 칸에 붙여넣기 (Ctrl+V)'],
+    phone: ['휴대폰 앱에서는 글자 복사가 안 됩니다.', '<b>휴대폰 인터넷</b>에서 <b>m.map.kakao.com</b> 접속 → 로그인 → 즐겨찾기', '폴더를 열고 <b>맨 아래까지</b> 내리기', '첫 장소를 <b>길게 눌러</b> 선택 → 마지막 주소까지 끌기 → 복사', '아래 칸을 길게 눌러 붙여넣기'],
+  },
+};
+function renderHowto() {
+  $('howto').innerHTML = HOWTO[state.app][state.dev].map(s => `<li>${s}</li>`).join('');
+  document.querySelectorAll('[data-dev]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dev === state.dev)));
+}
+
+// ---- step 1 ----
+document.querySelectorAll('[data-app]').forEach(b => b.onclick = () => {
+  state.app = b.dataset.app;
+  state.dev = /Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone' : 'pc';
+  save(); renderHowto(); show('s2');
+});
+document.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => { state.dev = b.dataset.dev; save(); renderHowto(); });
+
+// ---- step 2 ----
+function renderProgress() {
+  const n = state.items.length, exp = Number(state.expected) || 0;
+  $('progress').textContent = n ? `${n}곳 꺼냄${exp ? ` / ${exp}곳` : ''}` : '';
+  const note = $('progressNote');
+  if (!n) { note.textContent = ''; }
+  else if (exp && n < exp) { note.innerHTML = `<span class="bad">${exp - n}곳이 아직 없어요.</span> 목록을 더 아래까지 내린 뒤, 빠진 부분을 복사해서 한 번 더 붙여넣어 주세요. 겹쳐도 괜찮아요.`; }
+  else if (exp && n > exp) { note.innerHTML = `<span class="bad">목록 숫자보다 ${n - exp}곳 많아요.</span> 다른 목록이 섞였을 수 있어요. 결과에서 확인해 주세요.`; }
+  else { note.innerHTML = `<span class="ok">다 꺼냈어요!</span>`; }
+  $('toResult').classList.toggle('hidden', !n);
+}
+$('expected').oninput = e => { state.expected = e.target.value; save(); renderProgress(); };
+$('listName').oninput = e => { state.listName = e.target.value; save(); };
+$('addBtn').onclick = () => {
+  const { items } = parseSavedText($('paste').value);
+  if (!items.length) { toast('장소를 찾지 못했어요. 주소까지 함께 복사해 주세요.'); return; }
+  const r = mergeItems(state.items, items);
+  state.items = r.list; save();
+  $('paste').value = '';
+  toast(r.added ? `${r.added}곳 추가` : '새로 추가된 곳이 없어요 (이미 있음)');
+  renderProgress();
+};
+$('toResult').onclick = () => { renderResult(); show('s3'); };
+
+// ---- step 3 ----
+function selected() {
+  return pickedRegions.size ? state.items.filter(it => pickedRegions.has(region(it.address))) : state.items;
+}
+function renderResult() {
+  $('resultTitle').textContent = `꺼낸 장소 ${state.items.length}곳${state.listName ? ` · ${state.listName}` : ''}`;
+  const counts = {};
+  state.items.forEach(it => { const r = region(it.address); counts[r] = (counts[r] || 0) + 1; });
+  const box = $('regions'); box.innerHTML = '';
+  Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([r, c]) => {
+    const b = document.createElement('button'); b.className = 'chip';
+    b.textContent = `${r} ${c}`; b.setAttribute('aria-pressed', String(pickedRegions.has(r)));
+    b.onclick = () => { pickedRegions.has(r) ? pickedRegions.delete(r) : pickedRegions.add(r); renderResult(); };
+    box.append(b);
+  });
+  const list = $('placeList'); list.innerHTML = '';
+  selected().forEach(it => {
+    const d = document.createElement('div'); d.className = 'place';
+    const b = document.createElement('b'); b.textContent = it.title;
+    const s = document.createElement('div'); s.textContent = [it.categoryGuess, it.address].filter(Boolean).join(' · ');
+    d.append(b, s); list.append(d);
+  });
+}
+
+const PROMPTS = {
+  kids: '아래는 내가 지도에 저장해 둔 장소 목록이야. 이번 주말에 초등학생 아이와 함께 반나절 나들이를 가려고 해. 아이가 좋아할 만한 곳 2~3곳과 근처 식당 1곳을 골라서, 이동이 짧은 순서로 동선을 짜 줘. 고른 이유도 짧게 알려 줘. 출발지는 나에게 먼저 물어봐 줘.',
+  parents: '아래는 내가 지도에 저장해 둔 장소 목록이야. 부모님을 모시고 식사하러 가려고 해. 이 중에서 어르신이 편하게 드실 만한 식당 3곳을 골라 추천 이유와 함께 알려 줘. 주차나 계단처럼 확인해 볼 점도 알려 줘. 지역은 나에게 먼저 물어봐 줘.',
+  free: '아래는 내가 지도에 저장해 둔 장소 목록이야. 이 목록을 참고해서 내 질문에 답해 줘. 질문은 이어서 할게.',
+};
+// The question + list always goes by clipboard: pre-filled chat links are not reliable across apps.
+document.querySelectorAll('[data-ask]').forEach(b => b.onclick = async () => {
+  const text = `${PROMPTS[b.dataset.ask]}\n\n${toAiTable(state.listName, selected())}`;
+  let copied = true;
+  await navigator.clipboard.writeText(text).catch(() => { copied = false; });
+  $('askText').value = text;
+  $('askText').classList.toggle('hidden', copied);
+  $('askCopied').classList.toggle('hidden', !copied);
+  $('askModal').classList.remove('hidden');
+});
+$('askClose').onclick = () => $('askModal').classList.add('hidden');
+$('csvBtn').onclick = () => {
+  const blob = new Blob(['\uFEFF' + toMyMapsCsv(selected())], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `${state.listName || '저장장소'}.csv`; a.click();
+};
+$('resetBtn').onclick = () => {
+  if (!confirm('꺼낸 장소를 모두 지우고 처음부터 할까요?')) return;
+  localStorage.removeItem(STORE); location.reload();
+};
+
+// ---- boot: continue where the user left off ----
+$('expected').value = state.expected || '';
+$('listName').value = state.listName || '';
+if (state.app) { renderHowto(); show('s2'); renderProgress(); }
+</script>
+</body>
+</html>
