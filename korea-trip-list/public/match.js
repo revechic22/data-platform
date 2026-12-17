@@ -70,6 +70,7 @@ export const AREA_HINTS = {
   anguk: ['종로구'], insadong: ['종로구'], bukchon: ['종로구'], ikseondong: ['종로구'], jongno: ['종로구'], gwanghwamun: ['종로구'], samcheong: ['종로구'],
   itaewon: ['용산구'], hannam: ['용산구'], yongsan: ['용산구'],
   seongsu: ['성동구'], gangnam: ['강남구'], sinsa: ['강남구'], apgujeong: ['강남구'], cheongdam: ['강남구'], garosu: ['강남구'],
+  dosan: ['강남구'], dohwa: ['마포구'], mapo: ['마포구'], samseong: ['강남구'], yeonhui: ['서대문구'], euljiro3ga: ['중구'],
   jamsil: ['송파구'], lotte: ['송파구'], yeouido: ['영등포구'], mullae: ['영등포구'],
   haeundae: ['해운대구'], gwangalli: ['수영구'], seomyeon: ['부산진구'], nampo: ['중구'], gamcheon: ['사하구'], busan: ['부산'],
   jeju: ['제주'], seogwipo: ['서귀포'], gyeongju: ['경주'], jeonju: ['전주'], incheon: ['인천'], sokcho: ['속초'],
@@ -82,6 +83,37 @@ export function areaHints(text) {
   return [...out];
 }
 
+// Words Google titles add that Kakao's index usually lacks.
+const GENERIC = /\b(shopping street|flagship( store)?|store|station|branch|main|company|haus|cafe|restaurant|shop)\b/gi;
+
+/**
+ * Simpler queries to try, in order, when Kakao finds nothing for the full name:
+ * drop generic words, then area words (kept as ranking hints), then keep the first two words.
+ */
+export function fallbackQueries(name) {
+  const tidy = s => s.replace(/\s+/g, ' ').trim();
+  const q1 = tidy((name || '').replace(GENERIC, ' '));
+  const areaWords = new RegExp(`\\b(${Object.keys(AREA_HINTS).map(k => k.replace(/ /g, '\\s')).join('|')})(-dong)?\\b`, 'gi');
+  const q2 = tidy(q1.replace(areaWords, ' '));
+  const q3 = q2.split(' ').slice(0, 2).join(' ');
+  const out = [];
+  for (const q of [q1, q2, q3]) if (q.length >= 2 && q.toLowerCase() !== (name || '').trim().toLowerCase() && !out.includes(q)) out.push(q);
+  return out;
+}
+
+const SIGHT_WORDS = /\b(palace|temple|market|beach|park|village|tower|museum|forest|island|square|stream|world|mountain|falls|fortress|shrine|gate)\b/i;
+// Kakao files sights under 여행 > 관광,명소 (code AT4, or blank for some); markets under 시장.
+export const wantsSight = name => SIGHT_WORDS.test(name || '');
+export const isSight = (d, name = '') =>
+  d.category_group_code === 'AT4' || /^여행 > 관광,명소/.test(d.category_name || '') ||
+  (/\bmarket\b/i.test(name) && /시장/.test(d.category_name || ''));
+
+/** For "Jagalchi Fish Market": the name without its sight words, to search again when no sight came back. */
+export function sightCoreQuery(name) {
+  const core = (name || '').replace(new RegExp(SIGHT_WORDS.source, 'gi'), ' ').replace(/\b(fish|national|hanok)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  return core.length >= 3 && !/^(seoul|busan|jeju|korea)$/i.test(core) ? core : null;
+}
+
 const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /**
@@ -92,17 +124,31 @@ export function rankCandidates(item, docs) {
   if (!docs || !docs.length) return { best: null, candidates: [], confidence: 'none' };
   const hints = areaHints(`${item.name} ${item.note || ''}`);
   const q = norm(item.name);
+  const sightWanted = wantsSight(item.name);
   const scored = docs.map((d, i) => {
     let s = 10 - i * 2; // Kakao's own order matters most
     const addr = `${d.road_address_name || ''} ${d.address_name || ''}`;
     if (hints.length) s += hints.some(h => addr.includes(h)) ? 6 : -6;
     const pn = norm(d.place_name);
     if (q && pn && (pn.includes(q) || q.includes(pn))) s += 8; // Latin brand names or Korean input
+    // "Seoul Forest", "Jagalchi Fish Market": a sight was meant, not a shop or restaurant named after it.
+    if (sightWanted && isSight(d, item.name)) s += 5;
+    // 불국사 over 불국사 다보탑: the place itself beats a spot inside it.
+    if (pn.length >= 2 && docs.some(o => o !== d && norm(o.place_name).length > pn.length && norm(o.place_name).startsWith(pn))) s += 3;
     return { d, s };
   }).sort((a, b) => b.s - a.s);
   const [top, second] = scored;
   const clear = !second || top.s - second.s >= 6;
-  const confidence = docs.length === 1 || clear ? 'high' : 'check';
+  // e.g. 경복궁 followed by 경복궁 주차장, 경복궁 매표소: the rest are parts of the top place.
+  const topName = norm(top.d.place_name);
+  const partsOfTop = topName.length >= 2 && scored.slice(1).every(x => norm(x.d.place_name).includes(topName));
+  let confidence = docs.length === 1 || clear || partsOfTop ? 'high' : 'check';
+  // A shortened retry query can return one unrelated place; only trust it with some evidence.
+  if (item.viaFallback && confidence === 'high') {
+    const addr = `${top.d.road_address_name || ''} ${top.d.address_name || ''}`;
+    const evidence = (hints.length && hints.some(h => addr.includes(h))) || (sightWanted && isSight(top.d, item.name));
+    if (!evidence) confidence = 'check';
+  }
   return { best: toPlace(top.d), candidates: scored.slice(0, 3).map(x => toPlace(x.d)), confidence };
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCsv, parseInput, nameFromGoogleUrl, areaHints, rankCandidates } from '../public/match.js';
+import { parseCsv, parseInput, nameFromGoogleUrl, areaHints, rankCandidates, fallbackQueries } from '../public/match.js';
 
 test('parseCsv handles quotes, commas and newlines', () => {
   const rows = parseCsv('Title,Note,URL\n"Cafe, Onion","line1\nline2",https://x\n');
@@ -54,4 +54,40 @@ test('rankCandidates flags close calls for the user to check', () => {
 
 test('rankCandidates reports no match', () => {
   assert.equal(rankCandidates({ name: 'x' }, []).confidence, 'none');
+});
+
+test('fallbackQueries drops generic words, then area words, then trims to two words', () => {
+  assert.deepEqual(fallbackQueries('Olive Young Myeongdong Flagship'), ['Olive Young Myeongdong', 'Olive Young']);
+  assert.deepEqual(fallbackQueries('London Bagel Museum Anguk'), ['London Bagel Museum', 'London Bagel']);
+  assert.deepEqual(fallbackQueries('Gwangjang'), []);
+});
+
+const sight = (id, place_name, address_name, category_name = '여행 > 관광,명소') => ({ id, place_name, address_name, road_address_name: '', category_name, category_group_code: '' });
+
+test('rankCandidates prefers the sight over a restaurant named after it', () => {
+  const r = rankCandidates({ name: 'Lotte World' }, [
+    doc('1', '롯데마트 월드타워점', '서울 송파구 신천동 29'),
+    doc('2', '롯데월드몰', '서울 송파구 신천동 29'),
+    sight('3', '롯데월드 어드벤처', '서울 송파구 잠실동 40-1'),
+  ]);
+  assert.equal(r.best.name, '롯데월드 어드벤처');
+});
+
+test('rankCandidates prefers the place itself over a spot inside it, and trusts that', () => {
+  const r = rankCandidates({ name: 'Bulguksa Temple' }, [
+    sight('1', '불국사 다보탑', '경북 경주시 진현동 15'),
+    sight('2', '불국사', '경북 경주시 진현동 15'),
+  ]);
+  assert.equal(r.best.name, '불국사');
+  const g = rankCandidates({ name: 'Gyeongbokgung Palace' }, [
+    sight('1', '경복궁', '서울 종로구 세종로 1-1'), doc('2', '경복궁 주차장', '서울 종로구 세종로 1-1'),
+  ]);
+  assert.equal(g.confidence, 'high');
+});
+
+test('a lone result from a shortened retry needs evidence before it is trusted', () => {
+  const r = rankCandidates({ name: 'Hangang Banpo Bridge Moonlight Rainbow Fountain', viaFallback: true }, [doc('1', '팀항공여행사', '대전 유성구 봉명동 1')]);
+  assert.equal(r.confidence, 'check');
+  const ok = rankCandidates({ name: 'London Bagel Museum Anguk', viaFallback: true }, [doc('1', '런던베이글뮤지엄 안국', '서울 종로구 계동 146')]);
+  assert.equal(ok.confidence, 'high');
 });

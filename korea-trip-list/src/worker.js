@@ -1,5 +1,5 @@
 // Cloudflare Worker: serves the static app, matches places via Kakao Local, and counts affiliate clicks.
-import { rankCandidates } from '../public/match.js';
+import { rankCandidates, fallbackQueries, wantsSight, isSight, sightCoreQuery } from '../public/match.js';
 
 const MAX_ITEMS = 80;
 const CONCURRENCY = 5;
@@ -28,8 +28,18 @@ async function handleMatch(request, env) {
   let results;
   try {
     results = await mapLimit(clean, CONCURRENCY, async item => {
-      const docs = await kakaoKeyword(item.name, env);
-      return { input: item, ...rankCandidates(item, docs) };
+      let docs = await kakaoKeyword(item.name, env);
+      let viaFallback = false;
+      for (const q of docs.length ? [] : fallbackQueries(item.name)) {
+        docs = await kakaoKeyword(q, env);
+        if (docs.length) { viaFallback = true; break; }
+      }
+      const core = wantsSight(item.name) && !docs.some(d => isSight(d, item.name)) && sightCoreQuery(item.name);
+      if (core) {
+        const more = await kakaoKeyword(core, env);
+        if (more.some(d => isSight(d, item.name))) docs = more;
+      }
+      return { input: item, ...rankCandidates({ ...item, viaFallback }, docs) };
     });
   } catch (e) {
     // A failed search must not look like "place not found".
