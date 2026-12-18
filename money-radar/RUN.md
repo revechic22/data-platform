@@ -46,8 +46,10 @@ Layout (copy the shape of `data/reports/2026-12-18.md`):
 3. `## 후보 카드`: up to 5 cards, best first. Title `### ① 누가 · 무엇이 막히나 — N점 [상태]`.
    Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 시점 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
    시점 = when the evidence posts were written, not when we collected them: run `python3 when.py --card <the card's links>`
-   and copy its line. Naver cafe results have no date (they are not filtered to the last 8 days and can be years old):
-   say "작성일 모름". Prefer dated evidence; never call undated posts "recent".
+   and copy its line. Naver cafe results carry no date in search (they are not filtered to the last 8 days and can be
+   years old); when.py looks them up with 신님's Naver login (saved on the proxy for apis.naver.com), but posts in
+   members-only boards stay "작성일 모름(회원 전용)". Evidence older than 12 months: say so in 시점 ("오래됨") and do not
+   give [볼 만함] on old or undated evidence alone — at least one dated post from the last 12 months is needed.
    If a cluster was reported before, add "지난 보고 대비: +N건" to its 돈 증거 or 막힌 것 line. Do not pad to 5.
 4. `## 접은 것`: one line each with the reason.
 5. `## 다음 주 그물 조정`: queries to drop / add.

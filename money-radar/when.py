@@ -9,7 +9,7 @@ Naver cafe search results carry no post date. When 신님's Naver login cookie i
 secret for apis.naver.com (header "Cookie"), cafe posts are looked up there; the proxy adds the
 cookie, this script never sees it. Without it (or for cafes 신님 has not joined) they print 날짜 모름.
 """
-import glob, gzip, json, os, re, sys, urllib.request
+import glob, gzip, json, os, re, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"naver_cafe": "네이버 카페", "naver_blog": "네이버 블로그", "appstore": "앱스토어 리뷰",
@@ -47,10 +47,18 @@ def cafe_date(url):
         club = re.search(r"clubid=(\d+)", page).group(1)
         api = f"https://apis.naver.com/cafe-web/cafe-articleapi/v2.1/cafes/{club}/articles/{m.group(2)}?useCafeId=true"
         d = json.load(urllib.request.urlopen(urllib.request.Request(api, headers=UA), timeout=15))
+        if "멤버" in (d.get("result", {}).get("reason") or ""):
+            return "회원 전용"
         ts = (d.get("result", {}).get("article") or {}).get("writeDate")
         if ts:
             import datetime
             return datetime.datetime.fromtimestamp(ts / 1000, datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    except urllib.error.HTTPError as e:  # the API answers errors with JSON too
+        try:
+            if "멤버" in json.loads(e.read()).get("result", {}).get("reason", ""):
+                return "회원 전용"
+        except Exception:
+            pass
     except Exception:
         pass
     return ""
@@ -72,6 +80,11 @@ def main():
                 print(f"? 수집 기록 없음 · {u}")
             continue
         d = (it.get("date") or "")[:10] or (cafe_date(u) if "cafe.naver.com" in u else "")
+        if d == "회원 전용":
+            unknown.append(("", "네이버 카페(회원 전용)"))
+            if not card:
+                print(f"날짜 모름(회원 전용) · {u}")
+            continue
         net = NAMES.get(it["net"], it["net"])
         (dated if d else unknown).append((d, net))
         if not card:
