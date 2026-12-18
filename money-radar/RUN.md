@@ -54,7 +54,10 @@ Be honest about evidence level; counts are signals, not market size. Weeks 1–3
 Also update `data/ledger.md` (후보 장부, same style): move each candidate to 볼 만함 / 관찰 / 테스트 중 / 접음,
 keep 처음 본 날, add the latest score and one-line reason; update its 30초 요약 counts.
 
-Upload both with Google Drive create_file (contentMimeType text/markdown) into the folder id in `data/drive.json`:
+Render each first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html` and
+`python3 ../tools/render_doc.py data/ledger.md -o /tmp/ledger.html` (colors, cards, score and per-net charts; see ../STYLE.md).
+Upload both with Google Drive create_file (contentMimeType text/html, the rendered file; if rendering failed,
+the Markdown with contentMimeType text/markdown) into the folder id in `data/drive.json`:
 the report as a new doc titled like its `#` line; the ledger as a new doc `후보 장부 (누적)`, then trash the old
 ledger doc (`ledger_id` in `data/drive.json`) and save the new id. Drive cannot replace a doc's content.
 

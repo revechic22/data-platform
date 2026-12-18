@@ -32,7 +32,9 @@ Korean output, plain words.
    `반대:` (counter-case), optional `주의:` / `함께 볼 것:`. Add an entry only when ≥2 different people show it,
    otherwise add a line under 관찰 중; promote when a second person shows it. Items go to 아이템 메모 only.
    Video links and timestamps go in the 부록 list.
-7. Upload the report to Google Drive (create_file, contentMimeType text/markdown) into the folder id in
+7. Render first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html` and the same for
+   `data/playbook.md` (colors, cards, thumbnails; see ../STYLE.md). Upload the rendered HTML (contentMimeType
+   text/html; if rendering failed, the Markdown with text/markdown) to Google Drive (create_file) into the folder id in
    `data/drive.json`, titled like the report's `#` line. Also upload playbook.md as `1인 창업자 사고 노트 (누적)`:
    Drive cannot replace a doc's content, so create a new doc, then trash the old one (`playbook_id` in
    `data/drive.json`) and save the new id there.

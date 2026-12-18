@@ -17,7 +17,9 @@ Also sent as a push notification.
    - `## 부록 (자세히 보기)`: links to this week's two reports, 후보 장부 (`ledger_id` in money-radar/data/drive.json),
      사고 노트 (`playbook_id` in insight-radar/data/drive.json). Drive URL form: https://docs.google.com/document/d/<id>
      If a radar did not run this week, say so in one line.
-4. Upload it with Google Drive create_file (contentMimeType text/markdown) into the folder id in `weekly/drive.json`,
+4. Render it: `python3 tools/render_doc.py weekly/<date>.md -o /tmp/weekly.html` (see `STYLE.md`). Upload the HTML
+   with Google Drive create_file (contentMimeType text/html; if rendering failed, the Markdown with text/markdown)
+   into the folder id in `weekly/drive.json`,
    titled like its `#` line. If Drive tools are missing, skip and link GitHub paths instead:
    `https://github.com/revechic22/data-platform/blob/claude/clever-pasteur-mmjyub/<path>`.
 5. Append `<date> | 이번 주 한 장 | <url>` to `weekly-links.md`. Commit `weekly/` and `weekly-links.md` only, push to
