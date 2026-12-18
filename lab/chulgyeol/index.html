@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공부방 출결·수납 체크 (무료, 가입 없음)</title>
+<meta name="description" content="학생 30명 이하 공부방·교습소용 무료 출결·수납 체크. 가입 없이 이 기기에만 저장되고 엑셀로 내려받을 수 있어요.">
+<style>
+:root{--ink:#191919;--muted:#666;--line:#e3e3e3;--blue:#2370cd;--green:#0a8a20;--red:#c43a3a;--amber:#b77900;--bg:#fff;--soft:#f6f7f9}
+@media (prefers-color-scheme:dark){:root{--ink:#eee;--muted:#aaa;--line:#333;--bg:#161616;--soft:#222;--blue:#5b9cf0}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 4px}p.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.row{display:flex;gap:8px;margin:8px 0}input,select{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font-size:15px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs button.on{background:var(--ink);color:var(--bg)}
+ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+li .name{flex:1;font-size:16px}.chip{padding:8px 10px;font-size:14px}
+.chip.on.att{background:var(--green);color:#fff}.chip.on.late{background:var(--amber);color:#fff}.chip.on.abs{background:var(--red);color:#fff}.chip.on.paid{background:var(--green);color:#fff}
+.sum{background:var(--soft);border-radius:8px;padding:10px;margin:12px 0;font-size:14px}
+.x{border:none;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
+footer{color:var(--muted);font-size:12px;margin:24px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>공부방 출결·수납 체크</h1>
+<p class="sub">학생 30명 이하 공부방·교습소용. 무료, 가입 없음. 이 기기에만 저장되고 엑셀(CSV)로 내려받을 수 있어요.</p>
+
+<div class="row"><input id="newName" placeholder="학생 이름 추가" autocomplete="off"><button class="primary" id="add">추가</button></div>
+
+<div class="tabs"><button id="tAtt" class="on">오늘 출결</button><button id="tPay">이번 달 수납</button></div>
+<div class="row"><input type="date" id="day"><input type="month" id="month" style="display:none"></div>
+<div class="sum" id="sum"></div>
+<ul id="list"></ul>
+
+<div class="row" style="margin-top:16px"><button id="csv">엑셀로 내려받기 (CSV)</button></div>
+<footer>학부모 문자 발송 기능은 없어요. 저장은 이 브라우저 안에만 되고 어디에도 보내지 않아요.
+브라우저 기록을 지우면 사라지니 가끔 내려받아 두세요.<br>필요한 기능이 있으면 알려 주세요.</footer>
+</main>
+<script>
+const K="gb-chulgyeol-v1", HIT="/api/hit?e=chulgyeol&a=";
+const hit=a=>{try{new Image().src=HIT+a+"&t="+Date.now()}catch(e){}};
+let S;try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){S={}}
+S.students=S.students||[];S.att=S.att||{};S.pay=S.pay||{};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString();
+const $=id=>document.getElementById(id);
+$("day").value=today.slice(0,10);$("month").value=today.slice(0,7);
+let mode="att",used=false;
+const use=()=>{if(!used){used=true;hit("use")}};
+function render(){
+  const L=$("list");L.innerHTML="";
+  const d=$("day").value,m=$("month").value;
+  let c={att:0,late:0,abs:0,paid:0};
+  S.students.forEach((n,i)=>{
+    const li=document.createElement("li");
+    const nm=document.createElement("span");nm.className="name";nm.textContent=n;li.append(nm);
+    const opts=mode==="att"?[["att","출석"],["late","지각"],["abs","결석"]]:[["paid","납부"],["unpaid","미납"]];
+    const cur=mode==="att"?(S.att[d]||{})[n]:((S.pay[m]||{})[n]||"unpaid");
+    if(cur&&c[cur]!==undefined)c[cur]++;
+    opts.forEach(([v,t])=>{const b=document.createElement("button");b.className="chip "+v+(cur===v?" on":"");b.textContent=t;
+      b.onclick=()=>{if(mode==="att"){(S.att[d]=S.att[d]||{})[n]=v}else{(S.pay[m]=S.pay[m]||{})[n]=v}save();use();render()};li.append(b)});
+    const x=document.createElement("button");x.className="x";x.textContent="×";x.title="학생 삭제";
+    x.onclick=()=>{if(confirm(n+" 학생을 목록에서 뺄까요? (지난 기록은 남아요)")){S.students.splice(i,1);save();render()}};li.append(x);
+    L.append(li)});
+  const t=S.students.length;
+  $("sum").textContent=!t?"학생을 추가하면 시작돼요.":mode==="att"?`${d} · 출석 ${c.att} · 지각 ${c.late} · 결석 ${c.abs} · 미체크 ${t-c.att-c.late-c.abs}`:`${m} · 납부 ${c.paid} / ${t}명 · 미납 ${t-c.paid}명`;
+}
+$("add").onclick=()=>{const v=$("newName").value.trim();if(v&&!S.students.includes(v)&&S.students.length<60){S.students.push(v);save();use();render()}$("newName").value="";$("newName").focus()};
+$("newName").onkeydown=e=>{if(e.key==="Enter")$("add").click()};
+$("tAtt").onclick=()=>{mode="att";$("tAtt").className="on";$("tPay").className="";$("day").style.display="";$("month").style.display="none";render()};
+$("tPay").onclick=()=>{mode="pay";$("tPay").className="on";$("tAtt").className="";$("day").style.display="none";$("month").style.display="";render()};
+$("day").onchange=render;$("month").onchange=render;
+$("csv").onclick=()=>{
+  const days=Object.keys(S.att).sort(),months=Object.keys(S.pay).sort(),L={att:"출석",late:"지각",abs:"결석",paid:"납부",unpaid:"미납"};
+  const rows=[["학생",...days,...months.map(m=>m+" 수납")]];
+  S.students.forEach(n=>rows.push([n,...days.map(d=>L[(S.att[d]||{})[n]]||""),...months.map(m=>L[(S.pay[m]||{})[n]||"unpaid"])]));
+  const csv="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="출결수납_"+today.slice(0,10)+".csv";a.click();hit("download")};
+hit("view");render();
+</script>
+</body>
+</html>

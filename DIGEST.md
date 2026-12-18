@@ -16,6 +16,8 @@ Also sent as a push notification.
      with whose case) · 다음 행동 (one decision for 신님, not research — the runs already did the checks).
    - `## 돈 흐름 — 볼 만한 후보`: at most 3 cards ([볼 만함] or clearly grew since last week), 2 lines each:
      왜 지금 / 걸리는 것 / 시점 (copy the card's 시점 line from the money report). If none: "이번 주는 볼 후보 없음" and one line why.
+   - `## 실험 현황`: from `lab/experiments.md` — what shipped this week (link), each running experiment's numbers
+     (열람 / 사용 / 내려받기) against its bar, anything dropped. This section is the point of the page.
    - `## 생각 — 이번 주 가장 쓸모 있는 것`: one card, 2 lines of cases.
    - `## 부록 (자세히 보기)`: links to this week's two reports and 누적 노트 (the new `notes_id` from step 3).
      Drive URL form: https://docs.google.com/document/d/<id>
