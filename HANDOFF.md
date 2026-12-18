@@ -39,8 +39,8 @@
 ## 3차: 실험 공장으로 전환 (신님 결정, 12/18)
 - 규칙: `FACTORY.md`. 장부: `lab/experiments.md`. 사이트: Vercel 프로젝트 `tool-lab` → https://tool-lab-six.vercel.app (공개, 보호 끔)
 - 첫 실험: 공부방 출결·수납 체크 https://tool-lab-six.vercel.app/chulgyeol/ (남길 기준: 30일 안에 사용 30회, 접을 날짜 2027-01-17)
-- 계측: `/api/hit?e=..&a=view|use|download`, 읽기 `/api/stats`. 저장소(Upstash KV) 연결이 아직 안 됨 →
-  school-notice가 쓰는 기존 KV(store_hm9SdU2n6hcIvSX4)를 tool-lab에 연결하는 호출이 승인 대기. 연결 전에는 숫자가 0.
+- 계측: `/api/hit?e=..&a=view|use|download`, 읽기 `/api/stats`. 저장소(Upstash KV) 연결 완료(12/18, 키는 lab:* — school-notice 데이터와 분리). "selftest"는 점검용 숫자.
+  (기존 KV store_hm9SdU2n6hcIvSX4를 school-notice와 함께 씀)
 - 아직 안 한 것: 사람들이 찾아올 길(dadweekend.kr 글 또는 검색 유입). 도구만 있으면 아무도 안 온다 — 다음 단계 1순위.
 - 매주 돈 흐름 실행(RUN.md 4b)이 숫자 읽기 → 접기/남기기 → 새 실험 1개까지 한다. 한 장에는 '실험 현황'이 핵심.
 
