@@ -39,17 +39,23 @@ DAYS={
  3:dict(start=("숙소",T(8,30)),end=("렌터카",T(15,0)),anchors=[("스시애월",T(13),60)]),
 }
 # 후보: name -> (minutes, indoor, priority, allowed days, deadline)
+SELLOUT={"숙이네보리빵":T(12),"토토네":T(12),"앨리스케이커리":T(14),"봉주르마담":T(14)}
+SOUVENIR={"숙이네보리빵","토토네"}
+MAXFREE=3
+BUDGET_EXTRA=30
 C={
  "숙이네보리빵":(15,1,"W",[1,2,3],None),"라녹":(50,1,"F",[1,2,3],None),
  "매일올레시장(포장)":(40,1,"W",[1],None),"한스옥(곰탕)":(45,1,"W",[2,3],T(10,30)),
  "봉주르마담":(15,1,"W",[1,2,3],None),"선물고팡 중문":(30,1,"W",[1,2,3],T(10,58)),
  "앨리스케이커리":(20,1,"F",[1,2,3],None),"소인국테마파크":(90,0,"F",[1,2,3],None),
  "귤따기(최남단)":(45,0,"F",[1,2,3],None),"귤따기(탐나는농장)":(45,0,"F",[1,2,3],None),
- "토토네":(20,1,"W",[1,2,3],None),"숙소 휴식":(60,1,"R",[1,2],None),
+ "토토네":(20,1,"W",[1,2,3],None),"숙소 휴식":(60,1,"R",[1,2],None),"한담해안산책로":(30,0,"F",[1],None),"화조원":(80,0,"I",[3],None),
  "제주항공우주박물관":(90,1,"I",[3],None),"아르떼뮤지엄":(80,1,"I",[3],None),
 }
 VAL.update({"R":4,"I":8})
-OUTDOOR_ANCHOR={2:1}  # 귤밭사진관 is outdoor
+OUTDOOR_ANCHOR={2:1}
+LIGHT_RAIN=False
+SKEL={}  # 귤밭사진관 is outdoor
 def sim(day,seq):
     D=DAYS[day]; cur,t=D["start"]; drv=0; log=[]; outdoor=OUTDOOR_ANCHOR.get(day,0); nap=0
     anchors={a[0]:a for a in D["anchors"]}
@@ -65,8 +71,9 @@ def sim(day,seq):
             du,ind,pr,days,dl=C[n]
             if not ind:
                 outdoor+=1
-                if WEATHER[day]=="비": return None
+                if WEATHER[day]=="비" and not (n=="화조원" and LIGHT_RAIN): return None
             if dl and t>dl: return None
+            if n in SELLOUT and t>SELLOUT[n]: return None
             if not ind and t+du>T(17): return None
             if n=="숙소 휴식" and not (T(15,30)<=t<=T(18)): return None
             t+=du
@@ -75,12 +82,18 @@ def sim(day,seq):
     d=drive(cur,D["end"][0]); dep=t; t+=d+(15 if d else 0); drv+=d
     if t>D["end"][1] or outdoor>1: return None
     log.append((fmt(dep),d,D["end"][0],fmt(t),""))
-    return dict(log=log,drive=drv,nap=nap,end=t,needs_dinner=(day==1))
+    return dict(log=log,drive=drv,nap=nap,end=t,needs_dinner=(day==1),day=day)
 def score(seq,r):
     v=sum(VAL[C[n][2]] for n in seq if n in C)
     if "귤따기(최남단)" in seq and "귤따기(탐나는농장)" in seq: v-=100
     kid=any((n in C and C[n][2] in "I") or n in ("귤따기(최남단)","귤따기(탐나는농장)","소인국테마파크","귤밭사진관") for n in seq)
     if r.get('needs_dinner') and '매일올레시장(포장)' not in seq: v-=30
+    free=[n for n in seq if n in C and C[n][2] in "WF"]
+    if len(free)>MAXFREE: return -999
+    over=max(0,r["drive"]-SKEL.get(r["day"],999)-BUDGET_EXTRA)
+    v-=over*0.5
+    for n in seq:
+        if n in SOUVENIR: v+= 4 if r["day"]==3 else -4
     return v - r["drive"]*0.12 + r["nap"]*2 + (6 if kid else 0)
 import copy
 BASE={d:copy.deepcopy(v["anchors"]) for d,v in DAYS.items()}
