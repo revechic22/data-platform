@@ -46,3 +46,8 @@ Append one line per reported cluster to `data/history.md` (`date | cluster | sco
 Commit `money-radar/data` and push to `claude/clever-pasteur-mmjyub`
 (retry on network error; if rejected, `git fetch` + merge, then push).
 Finally send a push notification: `돈 흐름 레이더: 이번 주 후보 5개 — <top cluster name>`.
+
+## If Google Drive tools are not available
+Keep the report in `data/reports/<date>.md` (committed), put the full report text in your final
+response, and say at the top that the Drive upload was skipped because the scheduled task has no
+Google Drive connector (the user can add it to the scheduled task in claude.ai settings).
