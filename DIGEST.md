@@ -12,7 +12,7 @@ Also sent as a push notification.
    - `## 30초 요약`: 돈 흐름 (best candidate + counts of 관찰/접음) · 이번 주 생각 (one question from the playbook,
      with whose case) · 다음 행동 (one small step, ≤30 min).
    - `## 돈 흐름 — 볼 만한 후보`: at most 3 cards ([볼 만함] or clearly grew since last week), 2 lines each:
-     왜 지금 / 걸리는 것. If none: "이번 주는 볼 후보 없음" and one line why.
+     왜 지금 / 걸리는 것 / 시점 (copy the card's 시점 line from the money report). If none: "이번 주는 볼 후보 없음" and one line why.
    - `## 생각 — 이번 주 가장 쓸모 있는 것`: one card, 2 lines of cases.
    - `## 부록 (자세히 보기)`: links to this week's two reports, 후보 장부 (`ledger_id` in money-radar/data/drive.json),
      사고 노트 (`playbook_id` in insight-radar/data/drive.json). Drive URL form: https://docs.google.com/document/d/<id>

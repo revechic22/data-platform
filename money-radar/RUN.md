@@ -42,8 +42,12 @@ Save as `data/reports/<date>.md`, title `# 돈 흐름 레이더 · N주차 (M월
 Layout (copy the shape of `data/reports/2026-12-18.md`):
 1. `> 이번 주 결론:` one sentence.
 2. `## 30초 요약`: 볼 것 / 버린 것 / 다음 행동 (one line each).
+   Then `## 기준 (무엇을, 어디서, 언제 쓴 글을)`: 모으는 것 / 어디서 / 언제 쓴 글 / 빼는 것 — copy last week's, update the dates.
 3. `## 후보 카드`: up to 5 cards, best first. Title `### ① 누가 · 무엇이 막히나 — N점 [상태]`.
-   Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
+   Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 시점 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
+   시점 = when the evidence posts were written, not when we collected them: run `python3 when.py --card <the card's links>`
+   and copy its line. Naver cafe results have no date (they are not filtered to the last 8 days and can be years old):
+   say "작성일 모름". Prefer dated evidence; never call undated posts "recent".
    If a cluster was reported before, add "지난 보고 대비: +N건" to its 돈 증거 or 막힌 것 line. Do not pad to 5.
 4. `## 접은 것`: one line each with the reason.
 5. `## 다음 주 그물 조정`: queries to drop / add.

@@ -20,7 +20,9 @@ Korean output, plain words.
    - `## 30초 요약 — 이번 주 가져갈 생각 3개`: each a short sentence + (whose case). Thinking, not items.
    - `## 영상 카드`: one card per video, title `### ① 누구 · 한 줄 요약 [상태]`
      ([볼 만함] lots to take, [관찰] some, [접음] little or promotional). Lines: 누구 / 결정적 장면 /
+     시점 (영상 올린 날 + when the story happened, from the transcript; "영상에 연도 없음" if unknown) /
      가져갈 생각 (1–2 lines, the founder's own reason; your reading marked "(추측)") / 주의.
+   - `## 기준 (무엇을, 어디서, 언제 일을)` after the 30초 요약: 모으는 것 / 어디서 / 언제 일 / 빼는 것 (copy last week's, update dates).
    - `## 다음 주 수집 조정`.
    - `## 부록`: video links (channel, length) and scene timestamps [mm:ss] per video; "매출은 본인 주장".
    Leave out investment advice. 신님's constraints: ~1h/day beside a day job, passive income only (no custom

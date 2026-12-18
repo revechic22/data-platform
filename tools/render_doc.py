@@ -14,7 +14,8 @@ What it does (no content is changed, only how it looks):
   ## 30초 요약      -> gray box
   ### 카드 제목     -> card box; border color from the status tag; "— N점" -> 10-cell score bar
   [볼 만함] etc.    -> colored chips (text stays, so color is never the only signal)
-  "라벨: 값" lines  -> gray label + value
+  "라벨: 값" lines  -> gray label + value ("시점" in blue: when the evidence was written / the story happened)
+  ## 기준 ...       -> small box: what is collected, where, and from what time
   "이름: 2 · 1 · 2" -> score table with shaded cells (부록 점수)
   "이름: URL"       -> the name becomes the link
   ---               -> divider
@@ -283,7 +284,7 @@ def render_card(title, body_blocks, ytmap, accent=None):
                 if m:
                     lab = m.group(1)
                     warn = lab in ("주의", "약점", "걸리는 것", "모르는 것", "반대")
-                    lc = "#B4532A" if warn else MUTED
+                    lc = "#B4532A" if warn else (BLUE_D if lab == "시점" else MUTED)
                     out += p(f'<span style="color:{lc};font-size:9.5pt"><b>{esc(lab)}</b></span>&nbsp; {inline(m.group(2))}')
                 else:
                     out += p("· " + inline(it))
@@ -355,6 +356,15 @@ def render(md_path, nets=None, trend=None):
     for sec_title, sblocks, appendix in sections(blocks):
         if sec_title == "hr":
             out.append(f'<hr style="border:none;border-top:1pt solid #DDDDDD;margin:14pt 0">'); continue
+        if sec_title and sec_title.startswith("기준"):  # what / where / when: small boxed note
+            inner = f'<h3 style="font-size:11pt;color:{INK2};margin:0 0 3pt 0">{esc(sec_title)}</h3>'
+            for k, d in sblocks:
+                for it in (d if k in ("ul", "ol") else [d] if k == "p" else []):
+                    m = re.match(r"^([^:]{1,10}):\s+(.+)$", it)
+                    inner += (p(f'<span style="color:{BLUE_D}"><b>{esc(m.group(1))}</b></span>&nbsp; {inline(m.group(2))}', "9.5pt", INK2)
+                              if m else p(inline(it), "9.5pt", INK2))
+            out.append(box(inner, "#FFFFFF", "#DDDDDD", "8pt"))
+            continue
         if sec_title and sec_title.startswith("30초 요약"):
             out.append(render_summary(sec_title, sblocks, kind))
             out.append(charts_after_summary(kind, cards, blocks, trend))
