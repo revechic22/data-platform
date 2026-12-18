@@ -27,7 +27,8 @@ Korean output, plain words.
    them. Items go only to 아이템 메모.
 7. Upload the report to Google Drive (create_file, contentMimeType text/markdown) into the folder id in
    `data/drive.json`, title `1인 창업 인사이트 <date>`. Also upload playbook.md as `1인 창업자 사고 노트 (누적)`:
-   update the existing file if `data/drive.json` has `playbook_id`, otherwise create it and save the id there.
+   Drive cannot replace a doc's content, so create a new doc, then trash the old one (`playbook_id` in
+   `data/drive.json`) and save the new id there.
    If Drive tools are missing, put the full report in your final response and say the upload was skipped.
 8. Append `<date> | 1인 창업 인사이트 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`.
    Commit `insight-radar/` and `weekly-links.md` and push to `claude/clever-pasteur-mmjyub` (on rejection: fetch + merge, push).
