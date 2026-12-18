@@ -36,7 +36,7 @@ Korean output, plain words.
    Video links and timestamps go in the 부록 list.
    Do not touch 1부 (후보 장부); you may update the "먼저 물을 것" line of the 30초 요약 at the top.
    Do not upload notes.md: the Saturday evening one-pager (`../DIGEST.md`) uploads it once a week.
-7. Render the report first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
+7. Check it: `python3 ../tools/check_report.py data/reports/<date>.md` and fix what it prints. Render the report first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
    (colors, cards, thumbnails; see ../STYLE.md). Upload the rendered HTML (contentMimeType text/html; if rendering
    failed, the Markdown with text/markdown) to Google Drive (create_file) into the folder id in
    `../weekly/drive.json` (`folder_id`, the single "부업 레이더" folder), titled like the report's `#` line.

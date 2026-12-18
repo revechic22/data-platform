@@ -45,6 +45,11 @@ Layout (copy the shape of `data/reports/2026-12-18.md`):
    Then `## 기준 (무엇을, 어디서, 언제 쓴 글을)`: 모으는 것 / 어디서 / 언제 쓴 글 / 빼는 것 — copy last week's, update the dates.
 3. `## 후보 카드`: up to 5 cards, best first. Title `### ① 누가 · 무엇이 막히나 — N점 [상태]`.
    Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 시점 / 지금 검색 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
+   1주 테스트 is not a task for 신님 — do it in this run: `python3 sells.py "<what they would buy, e.g. 학원 출결 엑셀>"`
+   (who already sells it: 크몽·예스폼·비즈폼…) plus demand.py and check.py, and write the result:
+   `1주 테스트: 크몽 24·예스폼 10개 이미 판매 중 → 수요 있음, 차별점 필요`. 신님's 다음 행동 is only a decision.
+   For [볼 만함] and [테스트 중] also add `남길 기준:` (one number that keeps it, e.g. "무료 양식 30일 다운로드 30회")
+   and `접을 날짜:` (the date it is dropped if the number is not reached).
    시점 = when the evidence posts were written, not when we collected them: run `python3 when.py --card <the card's links>`
    and copy its line. Naver cafe results carry no date in search (they are not filtered to the last 8 days and can be
    years old); when.py looks them up with 신님's Naver login (saved on the proxy for apis.naver.com), but posts in
@@ -65,7 +70,9 @@ Also update 1부 · 후보 장부 in `../weekly/notes.md` (the one cumulative do
 the latest score and one-line reason; update the 30초 요약 counts at the top of notes.md. Do not touch 2부.
 Do not upload notes.md: the Saturday evening one-pager (`../DIGEST.md`) uploads it once a week.
 
-Render the report first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
+Check it first: `python3 ../tools/check_report.py data/reports/<date>.md` — fix every problem it prints.
+If something the run tried was blocked or impossible, add a row to `../IMPOSSIBLE.md`.
+Render the report: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
 (colors, cards, score and per-net charts; see ../STYLE.md). Upload it with Google Drive create_file
 (contentMimeType text/html; if rendering failed, the Markdown with text/markdown) into the folder id in
 `../weekly/drive.json` (`folder_id`, the single "부업 레이더" folder), titled like its `#` line.

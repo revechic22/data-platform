@@ -13,14 +13,14 @@ Also sent as a push notification.
 4. Write `weekly/<date>.md` in Korean, following `STYLE.md` and the shape of `weekly/2026-12-18.md`:
    - title `# 이번 주 한 장 · N주차 (M월 D일)`; `> ` one sentence: the single thing worth looking at.
    - `## 30초 요약`: 돈 흐름 (best candidate + counts of 관찰/접음) · 이번 주 생각 (one question from 2부 of notes.md,
-     with whose case) · 다음 행동 (one small step, ≤30 min).
+     with whose case) · 다음 행동 (one decision for 신님, not research — the runs already did the checks).
    - `## 돈 흐름 — 볼 만한 후보`: at most 3 cards ([볼 만함] or clearly grew since last week), 2 lines each:
      왜 지금 / 걸리는 것 / 시점 (copy the card's 시점 line from the money report). If none: "이번 주는 볼 후보 없음" and one line why.
    - `## 생각 — 이번 주 가장 쓸모 있는 것`: one card, 2 lines of cases.
    - `## 부록 (자세히 보기)`: links to this week's two reports and 누적 노트 (the new `notes_id` from step 3).
      Drive URL form: https://docs.google.com/document/d/<id>
      If a radar did not run this week, say so in one line.
-5. Render it: `python3 tools/render_doc.py weekly/<date>.md -o /tmp/weekly.html` (see `STYLE.md`). Upload the HTML
+5. Check it: `python3 tools/check_report.py weekly/<date>.md`, fix what it prints. Render it: `python3 tools/render_doc.py weekly/<date>.md -o /tmp/weekly.html` (see `STYLE.md`). Upload the HTML
    with Google Drive create_file (contentMimeType text/html; if rendering failed, the Markdown with text/markdown)
    into `folder_id` in `weekly/drive.json` (the single "부업 레이더" folder),
    titled like its `#` line. If Drive tools are missing, skip and link GitHub paths instead:
