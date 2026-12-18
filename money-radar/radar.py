@@ -148,7 +148,9 @@ def net_naver():
     out = []
     for kind in ("blog", "cafearticle"):
         for axis, qs in CFG["kr_queries"].items():
-            for q, sort in ((q, so) for q in qs for so in ("sim", "date")):
+            # cafe results carry no date, so only take the newest ones (sort=date); "sim" pulled in posts from years ago
+            sorts = ("sim", "date") if kind == "blog" else ("date",)
+            for q, sort in ((q, so) for q in qs for so in sorts):
                 d = get(f"https://naverapihub.apigw.ntruss.com/search/v1/{kind}?" + urllib.parse.urlencode({"query": q, "display": 100, "sort": sort}), h)
                 for it in d.get("items", []):
                     date = None

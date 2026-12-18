@@ -44,12 +44,15 @@ Layout (copy the shape of `data/reports/2026-12-18.md`):
 2. `## 30초 요약`: 볼 것 / 버린 것 / 다음 행동 (one line each).
    Then `## 기준 (무엇을, 어디서, 언제 쓴 글을)`: 모으는 것 / 어디서 / 언제 쓴 글 / 빼는 것 — copy last week's, update the dates.
 3. `## 후보 카드`: up to 5 cards, best first. Title `### ① 누가 · 무엇이 막히나 — N점 [상태]`.
-   Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 시점 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
+   Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 시점 / 지금 검색 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
    시점 = when the evidence posts were written, not when we collected them: run `python3 when.py --card <the card's links>`
    and copy its line. Naver cafe results carry no date in search (they are not filtered to the last 8 days and can be
    years old); when.py looks them up with 신님's Naver login (saved on the proxy for apis.naver.com), but posts in
    members-only boards stay "작성일 모름(회원 전용)". Evidence older than 12 months: say so in 시점 ("오래됨") and do not
    give [볼 만함] on old or undated evidence alone — at least one dated post from the last 12 months is needed.
+   Also check that people look for it *now*: `python3 demand.py "<2-3 phrases owners would type>" "<the paid app's name>"`
+   (Naver monthly searches, last 30 days) and add one line `지금 검색: "출결버스" 월 9,480회 · "학원출결" 월 60회`.
+   A paid app with many searches = live paid demand; near-zero searches for every phrase = weak, say so.
    If a cluster was reported before, add "지난 보고 대비: +N건" to its 돈 증거 or 막힌 것 line. Do not pad to 5.
 4. `## 접은 것`: one line each with the reason.
 5. `## 다음 주 그물 조정`: queries to drop / add.
