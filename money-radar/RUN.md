@@ -37,20 +37,29 @@ Exclude anything tied to 신님's day job (public water/sewer engineering), gray
 of platforms that forbid it, medical/legal/investment advice, and custom-order services.
 Check `data/history.md`: skip clusters already reported unless they grew; if they grew, say by how much.
 
-## 4. Report (Korean, plain words)
-Also save the report as `data/reports/<date>.md`. Upload it with Google Drive create_file (contentMimeType text/markdown, converted to a Google Doc) titled `돈 흐름 레이더 <YYYY-MM-DD>` into the Drive folder id in `data/drive.json`. Avoid `**bold**` right next to quotes; it does not convert cleanly.
-Sections:
-1. 이번 주 요약 — 3 lines; counts per net (collected/new), errors.
-2. 상위 5개 후보 — for each: 한 줄 정의(누가, 어떤 상황에서, 무엇이 막히나), 점수표,
-   이번 주 언급 수(서로 다른 글 기준)와 지난 보고 대비 변화, 근거 원문 링크 2–5개(net·국가·원문 확인 여부),
-   check.py 결과 요약(경쟁 앱 수·평가 수·가격), 아직 모르는 것, "1주 안에 해 볼 수 있는 가장 작은 테스트" 한 줄.
-   If fewer than 5 clusters deserve it, report fewer. Do not pad.
-3. 다음 주 그물 조정 제안 — queries that only caught noise, new phrases seen in good items.
-Be honest about evidence level: snippet-only vs full text; counts are signals, not market size.
-Week 1–3 have little history, so say trends are not yet meaningful.
+## 4. Report (Korean, follow ../STYLE.md exactly)
+Save as `data/reports/<date>.md`, title `# 돈 흐름 레이더 · N주차 (M월 D일)` (N = weeks since 2026-12-18, first week = 1).
+Layout (copy the shape of `data/reports/2026-12-18.md`):
+1. `> 이번 주 결론:` one sentence.
+2. `## 30초 요약`: 볼 것 / 버린 것 / 다음 행동 (one line each).
+3. `## 후보 카드`: up to 5 cards, best first. Title `### ① 누가 · 무엇이 막히나 — N점 [상태]`.
+   Lines (one sentence each): 누가 / 막힌 것 / 돈 증거 / 경쟁 (check.py numbers) / 모르는 것 or 약점 / 1주 테스트.
+   If a cluster was reported before, add "지난 보고 대비: +N건" to its 돈 증거 or 막힌 것 line. Do not pad to 5.
+4. `## 접은 것`: one line each with the reason.
+5. `## 다음 주 그물 조정`: queries to drop / add.
+6. `## 부록`: scores (one line per candidate: 돈 · 불편 · 제작 · 입력 · 운영), evidence links per card
+   (say snippet-only vs full text), net status in two sentences (counts, errors).
+Be honest about evidence level; counts are signals, not market size. Weeks 1–3: say trends are not yet meaningful.
+
+Also update `data/ledger.md` (후보 장부, same style): move each candidate to 볼 만함 / 관찰 / 테스트 중 / 접음,
+keep 처음 본 날, add the latest score and one-line reason; update its 30초 요약 counts.
+
+Upload both with Google Drive create_file (contentMimeType text/markdown) into the folder id in `data/drive.json`:
+the report as a new doc titled like its `#` line; the ledger as a new doc `후보 장부 (누적)`, then trash the old
+ledger doc (`ledger_id` in `data/drive.json`) and save the new id. Drive cannot replace a doc's content.
 
 ## 5. Save
-Append one line per reported cluster to `data/history.md` (`date | cluster | scores | doc link`).
+Append one line per reported cluster to `data/history.md` (`date | cluster | scores | doc link`) — machine log; the readable view is ledger.md.
 Commit `money-radar/data` and push to `claude/clever-pasteur-mmjyub`
 (retry on network error; if rejected, `git fetch` + merge, then push).
 Also append `<date> | 돈 흐름 레이더 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`, and commit it.

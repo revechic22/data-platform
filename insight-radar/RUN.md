@@ -14,19 +14,26 @@ Korean output, plain words.
    big-company stories, generic "10 ideas" lists, investing advice, courses.
    Then `python3 collect.py --fetch-ids id1,id2,id3,id4` (uses Supadata credits; it stops early when few are left).
 4. Read every fetched transcript in full (`data/videos/<id>.json`, field `transcript`).
-5. Write `data/reports/<date>.md`. Per video: 기획 / 구축 / 판매 / 실패와 대응, and for each the decision
-   plus the reason the founder gave ("왜 그렇게 판단했나", their words with [mm:ss]; mark your own reading
-   as 추측). Then 신님에게 적용 as questions 신님 can ask themselves (✅ fits, ⚠️ caution, 📏 reality check).
-   Then "이번 주에 보인 공통 생각" (thinking patterns, not items), "아이템 메모" (only if an item itself is
-   useful, kept short), and "다음 주 수집 조정". Revenue figures are the speaker's claim. Leave out
-   investment advice. 신님's constraints: ~1h/day beside a day job, passive income only (no custom orders),
-   prefers funnels (free hook → repeat use → monetize later), logs experiments as blog content.
-6. Update `data/playbook.md` (사고 노트, sections A 판단 기준 / B 일하는 방법 / C 경험): add cases to existing
-   entries in its 4-line format (판단 / 밑에 깔린 생각 / 반대 사례 / 신님이 쓸 질문); add an entry only when ≥2
-   different people show it, otherwise put it under 관찰 중; promote 관찰 중 items once a second person shows
-   them. Items go only to 아이템 메모.
+5. Write `data/reports/<date>.md` in Korean, following ../STYLE.md and the shape of `data/reports/2026-12-18.md`.
+   Title `# 1인 창업 인사이트 · N주차 (M월 D일)`. Layout:
+   - `> 이번 주 한 문장:` the week's common lesson.
+   - `## 30초 요약 — 이번 주 가져갈 생각 3개`: each a short sentence + (whose case). Thinking, not items.
+   - `## 영상 카드`: one card per video, title `### ① 누구 · 한 줄 요약 [상태]`
+     ([볼 만함] lots to take, [관찰] some, [접음] little or promotional). Lines: 누구 / 결정적 장면 /
+     가져갈 생각 (1–2 lines, the founder's own reason; your reading marked "(추측)") / 주의.
+   - `## 다음 주 수집 조정`.
+   - `## 부록`: video links (channel, length) and scene timestamps [mm:ss] per video; "매출은 본인 주장".
+   Leave out investment advice. 신님's constraints: ~1h/day beside a day job, passive income only (no custom
+   orders), prefers funnels (free hook → repeat use → monetize later), logs experiments as blog content,
+   no gray-area tactics and no money-only plays that give people nothing real.
+6. Update `data/playbook.md` (사고 노트) in its current shape: the top `## 30초 요약` lists one question per
+   entry, grouped 시작할까? (A 판단 기준) / 어떻게 할까? (B 일하는 방법) / 안 될 때는? (C 경험). Each entry
+   `### A1. one-sentence principle` with lines `누가:` (person — what they did), `왜:` (their stated reason),
+   `반대:` (counter-case), optional `주의:` / `함께 볼 것:`. Add an entry only when ≥2 different people show it,
+   otherwise add a line under 관찰 중; promote when a second person shows it. Items go to 아이템 메모 only.
+   Video links and timestamps go in the 부록 list.
 7. Upload the report to Google Drive (create_file, contentMimeType text/markdown) into the folder id in
-   `data/drive.json`, title `1인 창업 인사이트 <date>`. Also upload playbook.md as `1인 창업자 사고 노트 (누적)`:
+   `data/drive.json`, titled like the report's `#` line. Also upload playbook.md as `1인 창업자 사고 노트 (누적)`:
    Drive cannot replace a doc's content, so create a new doc, then trash the old one (`playbook_id` in
    `data/drive.json`) and save the new id there.
    If Drive tools are missing, put the full report in your final response and say the upload was skipped.
