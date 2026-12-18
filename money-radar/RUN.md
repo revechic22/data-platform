@@ -53,7 +53,8 @@ Week 1–3 have little history, so say trends are not yet meaningful.
 Append one line per reported cluster to `data/history.md` (`date | cluster | scores | doc link`).
 Commit `money-radar/data` and push to `claude/clever-pasteur-mmjyub`
 (retry on network error; if rejected, `git fetch` + merge, then push).
-Finally send a push notification: `돈 흐름 레이더: 이번 주 후보 5개 — <top cluster name>`.
+Also append `<date> | 돈 흐름 레이더 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`, and commit it.
+Do not send a push notification: the Saturday evening summary (`../DIGEST.md`) tells 신님.
 
 ## If Google Drive tools are not available
 Keep the report in `data/reports/<date>.md` (committed), put the full report text in your final

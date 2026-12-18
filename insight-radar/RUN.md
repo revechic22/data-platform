@@ -21,5 +21,6 @@ they earned), and turns that into reusable recipes. Korean output, plain words.
    `data/drive.json`, title `1인 창업 인사이트 <date>`. Also upload playbook.md as `1인 창업 레시피북 (누적)`:
    update the existing file if `data/drive.json` has `playbook_id`, otherwise create it and save the id there.
    If Drive tools are missing, put the full report in your final response and say the upload was skipped.
-8. Commit `insight-radar/` and push to `claude/clever-pasteur-mmjyub` (on rejection: fetch + merge, push).
-9. Final response: report link (or full text) and the week's most useful recipe in one line.
+8. Append `<date> | 1인 창업 인사이트 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`.
+   Commit `insight-radar/` and `weekly-links.md` and push to `claude/clever-pasteur-mmjyub` (on rejection: fetch + merge, push).
+9. No push notification (the Saturday evening summary in `../DIGEST.md` does that). Final response: report link (or full text) and the week's most useful recipe in one line.
