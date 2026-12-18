@@ -40,7 +40,12 @@ def search():
                  "relevanceLanguage": lang}
             for v in get("https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(p)).get("items", []):
                 found.setdefault(v["id"]["videoId"], {"lang": lang, "query": q})
-    ids = list(found)
+    return meta(list(found), found)
+
+
+def meta(ids, found=None):
+    """videos.list metadata for ids (also used for videos 신님 sends directly)."""
+    found = found or {}
     out = []
     for i in range(0, len(ids), 50):
         d = get("https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
@@ -50,7 +55,8 @@ def search():
             out.append({"id": v["id"], "title": html.unescape(sn["title"]), "channel": sn["channelTitle"],
                         "published": sn["publishedAt"][:10], "minutes": round(minutes(v.get("contentDetails", {}).get("duration"))),
                         "views": int(st.get("viewCount", 0)), "comments": int(st.get("commentCount", 0)),
-                        "description": sn.get("description", "")[:600], **found[v["id"]]})
+                        "description": sn.get("description", "")[:600],
+                        **found.get(v["id"], {"lang": sn.get("defaultAudioLanguage", "")[:2], "query": "sent by 신님"})})
     return out
 
 
@@ -77,7 +83,7 @@ def transcript(vid):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--no-fetch", action="store_true")
-    ap.add_argument("--fetch-ids", help="comma-separated video ids chosen from the queue (skips search)")
+    ap.add_argument("--fetch-ids", help="comma-separated video ids from the queue or sent by 신님 (skips search)")
     a = ap.parse_args()
     os.makedirs(os.path.join(DATA, "videos"), exist_ok=True); os.makedirs(os.path.join(DATA, "queue"), exist_ok=True)
     done = {f[:-5] for f in os.listdir(os.path.join(DATA, "videos"))}
@@ -85,7 +91,9 @@ def main():
     if a.fetch_ids:
         qs = sorted(os.listdir(os.path.join(DATA, "queue")))
         queue = {v["id"]: v for v in json.load(open(os.path.join(DATA, "queue", qs[-1]), encoding="utf-8"))}
-        return fetch([queue[i] for i in a.fetch_ids.split(",") if i in queue and i not in done], today, 99)
+        want = [i for i in a.fetch_ids.split(",") if i not in done]
+        vids = [queue[i] for i in want if i in queue] + meta([i for i in want if i not in queue])
+        return fetch(vids, today, len(vids))
     vids = [v for v in search() if v["id"] not in done]
     for v in vids:
         v["score"] = rank(v)
@@ -104,7 +112,7 @@ def fetch(vids, today, want):
         me = get("https://api.supadata.ai/v1/me"); left = me["maxCredits"] - me["usedCredits"]
     except Exception as e:
         left = None; print("supadata usage check failed:", e, file=sys.stderr)
-    n = want if left is None else min(want, CFG["transcripts_per_week"], max(0, left - 5))
+    n = want if left is None else min(want, max(0, left - 5))
     print(f"supadata credits left={left}; fetching {n}", file=sys.stderr)
     got = 0
     for v in vids:
