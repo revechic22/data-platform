@@ -78,7 +78,7 @@ Render the report: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tm
 `../weekly/drive.json` (`folder_id`, the single "부업 레이더" folder), titled like its `#` line.
 
 ## 4b. Experiment (see ../FACTORY.md — 신님 decided 2026-12-18: ship small, let usage decide)
-Read the numbers (`https://tool-lab.vercel.app/api/stats`) into `../lab/experiments.md`; drop experiments past their
+Read the numbers (`https://tool-lab-six.vercel.app/api/stats`) into `../lab/experiments.md`; drop experiments past their
 접을 날짜 that missed their bar. Then pick at most one new candidate by FACTORY.md's rules, build `../lab/<slug>/index.html`,
 test it on a phone viewport with playwright, deploy the `lab/` folder to the Vercel project `tool-lab`, and add its row.
 If nothing qualifies, ship nothing and say why in one line.

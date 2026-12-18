@@ -13,7 +13,7 @@
 2. 만들기 — `lab/<영문-슬러그>/index.html` 한 장. 데이터는 브라우저 안에만. 내려받기(CSV) 제공.
    계측: 열 때 `/api/hit?e=<슬러그>&a=view`, 처음 써 볼 때 `a=use`, 내려받기 `a=download`.
    폰에서 한 번 끝까지 눌러 보는 자동 시험(playwright)이 통과해야 낸다.
-3. 내기 — Vercel 프로젝트 `tool-lab`에 올린다. 맞는 주제면 dadweekend.kr 글 한 편(쓴 기록, 도구 링크).
+3. 내기 — Vercel 프로젝트 `tool-lab`에 올린다 (주소 https://tool-lab-six.vercel.app). 맞는 주제면 dadweekend.kr 글 한 편(쓴 기록, 도구 링크).
 4. 재기 — `/api/stats`로 숫자를 읽어 `lab/experiments.md`에 주마다 적는다.
 5. 남기기/접기 — 낼 때 정한 기준으로. 기본: 30일 안에 사용 30회.
    못 넘으면 접는다(목록에서 내리고 "종료" 표시). 넘으면 다음 단계(검색 유입 글, 기능 1개 추가, 유료 버전 검토).
