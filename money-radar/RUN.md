@@ -55,19 +55,19 @@ Layout (copy the shape of `data/reports/2026-12-18.md`):
    (say snippet-only vs full text), net status in two sentences (counts, errors).
 Be honest about evidence level; counts are signals, not market size. Weeks 1–3: say trends are not yet meaningful.
 
-Also update `data/ledger.md` (후보 장부, same style): move each candidate to 볼 만함 / 관찰 / 테스트 중 / 접음,
-keep 처음 본 날, add the latest score and one-line reason; update its 30초 요약 counts.
+Also update 1부 · 후보 장부 in `../weekly/notes.md` (the one cumulative doc, same style): move each candidate to
+볼 만함 / 관찰 / 테스트 중 / 접음, keep 처음 (date we found it), update 근거 (when its evidence was written, from when.py),
+the latest score and one-line reason; update the 30초 요약 counts at the top of notes.md. Do not touch 2부.
+Do not upload notes.md: the Saturday evening one-pager (`../DIGEST.md`) uploads it once a week.
 
-Render each first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html` and
-`python3 ../tools/render_doc.py data/ledger.md -o /tmp/ledger.html` (colors, cards, score and per-net charts; see ../STYLE.md).
-Upload both with Google Drive create_file (contentMimeType text/html, the rendered file; if rendering failed,
-the Markdown with contentMimeType text/markdown) into the folder id in `data/drive.json`:
-the report as a new doc titled like its `#` line; the ledger as a new doc `후보 장부 (누적)`, then trash the old
-ledger doc (`ledger_id` in `data/drive.json`) and save the new id. Drive cannot replace a doc's content.
+Render the report first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
+(colors, cards, score and per-net charts; see ../STYLE.md). Upload it with Google Drive create_file
+(contentMimeType text/html; if rendering failed, the Markdown with text/markdown) into the folder id in
+`../weekly/drive.json` (`folder_id`, the single "부업 레이더" folder), titled like its `#` line.
 
 ## 5. Save
-Append one line per reported cluster to `data/history.md` (`date | cluster | scores | doc link`) — machine log; the readable view is ledger.md.
-Commit `money-radar/data` and push to `claude/clever-pasteur-mmjyub`
+Append one line per reported cluster to `data/history.md` (`date | cluster | scores | doc link`) — machine log; the readable view is 1부 of ../weekly/notes.md.
+Commit `money-radar/data` and `weekly/notes.md` and push to `claude/clever-pasteur-mmjyub`
 (retry on network error; if rejected, `git fetch` + merge, then push).
 Also append `<date> | 돈 흐름 레이더 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`, and commit it.
 Do not send a push notification: the Saturday evening summary (`../DIGEST.md`) tells 신님.

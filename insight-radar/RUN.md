@@ -28,19 +28,19 @@ Korean output, plain words.
    Leave out investment advice. 신님's constraints: ~1h/day beside a day job, passive income only (no custom
    orders), prefers funnels (free hook → repeat use → monetize later), logs experiments as blog content,
    no gray-area tactics and no money-only plays that give people nothing real.
-6. Update `data/playbook.md` (사고 노트) in its current shape: the top `## 30초 요약` lists one question per
+6. Update 2부 · 사고 노트 in `../weekly/notes.md` (the one cumulative doc) in its current shape: `## 결정 전에 던질 질문 10개` lists one question per
    entry, grouped 시작할까? (A 판단 기준) / 어떻게 할까? (B 일하는 방법) / 안 될 때는? (C 경험). Each entry
    `### A1. one-sentence principle` with lines `누가:` (person — what they did), `왜:` (their stated reason),
    `반대:` (counter-case), optional `주의:` / `함께 볼 것:`. Add an entry only when ≥2 different people show it,
    otherwise add a line under 관찰 중; promote when a second person shows it. Items go to 아이템 메모 only.
    Video links and timestamps go in the 부록 list.
-7. Render first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html` and the same for
-   `data/playbook.md` (colors, cards, thumbnails; see ../STYLE.md). Upload the rendered HTML (contentMimeType
-   text/html; if rendering failed, the Markdown with text/markdown) to Google Drive (create_file) into the folder id in
-   `data/drive.json`, titled like the report's `#` line. Also upload playbook.md as `1인 창업자 사고 노트 (누적)`:
-   Drive cannot replace a doc's content, so create a new doc, then trash the old one (`playbook_id` in
-   `data/drive.json`) and save the new id there.
+   Do not touch 1부 (후보 장부); you may update the "먼저 물을 것" line of the 30초 요약 at the top.
+   Do not upload notes.md: the Saturday evening one-pager (`../DIGEST.md`) uploads it once a week.
+7. Render the report first: `python3 ../tools/render_doc.py data/reports/<date>.md -o /tmp/report.html`
+   (colors, cards, thumbnails; see ../STYLE.md). Upload the rendered HTML (contentMimeType text/html; if rendering
+   failed, the Markdown with text/markdown) to Google Drive (create_file) into the folder id in
+   `../weekly/drive.json` (`folder_id`, the single "부업 레이더" folder), titled like the report's `#` line.
    If Drive tools are missing, put the full report in your final response and say the upload was skipped.
 8. Append `<date> | 1인 창업 인사이트 | <Drive doc URL, or the GitHub path data/reports/<date>.md if not uploaded>` to `../weekly-links.md`.
-   Commit `insight-radar/` and `weekly-links.md` and push to `claude/clever-pasteur-mmjyub` (on rejection: fetch + merge, push).
+   Commit `insight-radar/`, `weekly/notes.md` and `weekly-links.md` and push to `claude/clever-pasteur-mmjyub` (on rejection: fetch + merge, push).
 9. No push notification (the Saturday evening summary in `../DIGEST.md` does that). Final response: report link (or full text) and the week's most useful way of thinking in one line (as a question 신님 can ask themselves).

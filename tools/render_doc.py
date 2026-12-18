@@ -145,8 +145,8 @@ def parse(md):
         ln = lines[i].rstrip()
         if not ln.strip():
             i += 1; continue
-        if ln.startswith("# "):
-            blocks.append(("title", ln[2:].strip()))
+        if ln.startswith("# "):  # first one is the title; later ones divide the doc into parts
+            blocks.append(("part" if any(b[0] == "title" for b in blocks) else "title", ln[2:].strip()))
         elif ln.startswith("## "):
             blocks.append(("h2", ln[3:].strip()))
         elif ln.startswith("### "):
@@ -173,6 +173,8 @@ def sections(blocks):
     for b in blocks:
         if b[0] == "hr":
             out.append(cur); cur = [None, [], appendix]; out.append(("hr", [], appendix)); continue
+        if b[0] == "part":
+            out.append(cur); out.append(("part:" + b[1], [], appendix)); cur = [None, [], appendix]; continue
         if b[0] == "h2":
             appendix = appendix or b[1].startswith("부록")  # only "## 부록" starts the appendix
             out.append(cur); cur = [b[1], [], appendix]; continue
@@ -183,6 +185,8 @@ def sections(blocks):
 
 # ---- doc-kind helpers --------------------------------------------------------
 def doc_kind(path, title):
+    if "notes" in os.path.basename(path) or title.startswith("누적 노트"):
+        return "notes"  # ledger + playbook in one doc
     if "ledger" in path or title.startswith("후보 장부"):
         return "ledger"
     if "playbook" in path or "사고 노트" in title:
@@ -354,6 +358,10 @@ def render(md_path, nets=None, trend=None):
 
     out = []
     for sec_title, sblocks, appendix in sections(blocks):
+        if sec_title.startswith("part:") if sec_title else False:
+            out.append(f'<h1 style="font-size:18pt;color:#FFFFFF;background-color:{BLUE};margin:22pt 0 6pt 0;padding:6pt">'
+                       f'&nbsp;{esc(sec_title[5:])}&nbsp;</h1>')
+            continue
         if sec_title == "hr":
             out.append(f'<hr style="border:none;border-top:1pt solid #DDDDDD;margin:14pt 0">'); continue
         if sec_title and sec_title.startswith("기준"):  # what / where / when: small boxed note
@@ -364,6 +372,9 @@ def render(md_path, nets=None, trend=None):
                     inner += (p(f'<span style="color:{BLUE_D}"><b>{esc(m.group(1))}</b></span>&nbsp; {inline(m.group(2))}', "9.5pt", INK2)
                               if m else p(inline(it), "9.5pt", INK2))
             out.append(box(inner, "#FFFFFF", "#DDDDDD", "8pt"))
+            continue
+        if sec_title and sec_title.startswith("결정 전"):
+            out.append(render_summary(sec_title, sblocks, kind))
             continue
         if sec_title and sec_title.startswith("30초 요약"):
             out.append(render_summary(sec_title, sblocks, kind))
@@ -393,7 +404,7 @@ def render(md_path, nets=None, trend=None):
                 while j < len(sblocks) and sblocks[j][0] not in ("h3",):
                     body.append(sblocks[j]); j += 1
                 letter = re.match(r"^([ABC])\d\.", d)
-                if kind == "playbook" and letter:
+                if kind in ("playbook", "notes") and letter:
                     accent = (SECTION_ACCENT[letter.group(1)][0], "#FFFFFF")
                 out.append(render_card(d, body, ytmap, accent))
                 i = j; continue
@@ -411,23 +422,38 @@ def render(md_path, nets=None, trend=None):
                     if len(heads) != len(rows[0][1]):
                         heads = [str(n + 1) for n in range(len(rows[0][1]))]
                     out.append(score_table(heads, rows))
-                elif kind == "ledger" and sec_title in STATUS:
+                elif kind in ("ledger", "notes") and sec_title in STATUS:
                     out.append(ledger_rows(d, sec_title))
                 elif sec_title == "접은 것":
                     out.append(ledger_rows(d, "접음", sep=":"))
                 else:
                     out.append(render_list(d, k == "ol", appendix))
             elif k == "p":
-                if kind == "ledger" and d.startswith("상태:"):
+                if kind in ("ledger", "notes") and d.startswith("상태:"):
                     out.append(p(inline(d), "9.5pt", MUTED))
                 else:
                     out.append(p(inline(d), "10pt" if appendix else "11pt", INK2 if appendix else INK))
             i += 1
     body = "".join(x for x in out if x)
     # Google sometimes ignores the body font (seen on a doc with images): put it on every text element.
-    body = re.sub(r'<(p|h2|h3|li|td|span) style="', lambda m: f'<{m.group(1)} style="font-family:{FONT};', body)
-    return (f'<html><head><meta charset="utf-8"></head>'
-            f'<body style="font-family:{FONT};color:{INK}">{body}</body></html>')
+    body = re.sub(r'<(p|h1|h2|h3|li|td|span) style="', lambda m: f'<{m.group(1)} style="font-family:{FONT};', body)
+    return compact(f'<html><head><meta charset="utf-8"></head>'
+                   f'<body style="font-family:{FONT};color:{INK}">{body}</body></html>')
+
+
+def compact(doc):
+    """Move repeated inline styles into one <style> block (class per unique style).
+    Keeps the upload small; Google Docs import honors these classes."""
+    styles = {}
+
+    def cls(m):
+        st = m.group(1)
+        if st not in styles:
+            styles[st] = f"s{len(styles)}"
+        return f'class="{styles[st]}"'
+    doc = re.sub(r'style="([^"]*)"', cls, doc)
+    css = "".join(f".{c}{{{st}}}" for st, c in styles.items())
+    return doc.replace("<head>", f"<head><style>{css}</style>", 1)
 
 
 def ledger_rows(items, status, sep=None):
@@ -453,7 +479,7 @@ def charts_after_summary(kind, cards, blocks, trend):
         out += bar_chart(rows, "후보 점수 (10점 만점)", max_val=10)
         if trend:
             out += trend_chart(trend)
-    elif kind == "ledger":
+    elif kind in ("ledger", "notes"):
         counts = {}
         cur = None
         for k, d in blocks:

@@ -33,7 +33,7 @@ Markdown은 위 규칙대로 쓰고, 올릴 때만 HTML로 바꾼다. 내용은 
 python3 tools/render_doc.py <문서.md> -o /tmp/<이름>.html
 ```
 그다음 Drive create_file: `contentMimeType: "text/html"`, 내용은 그 HTML 파일
-(파일 참조 `sha256:<해시>:<절대경로>`를 base64Content에 넣으면 붙여 넣지 않아도 된다).
+(파일 참조 `sha256:<해시>:<절대경로>`를 base64Content에 넣으면 붙여 넣지 않아도 된다. 거부되면 HTML을 textContent에 그대로 넣는다 — 스타일을 class로 묶어 작게 만들어 둠).
 렌더러가 실패하거나 결과가 이상하면 예전처럼 Markdown 그대로(`text/markdown`) 올린다.
 
 렌더러가 하는 일 (위 규칙을 지키면 저절로 된다):
