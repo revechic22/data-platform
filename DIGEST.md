@@ -10,7 +10,7 @@ Goal: one short Korean message with only what is worth 신님's time, plus links
 3. Write the message (Korean, plain words, under ~600 characters):
    - 돈 흐름: at most 3 candidates that scored ≥8 or clearly grew. One line each:
      누가·무엇이 막히나 · 점수 · 왜 지금 볼 만한지. If none qualify, say "이번 주는 볼 후보 없음".
-   - 인사이트: the week's single most useful recipe in one line, with the video it came from.
+   - 인사이트: the week's single most useful way of thinking (judgment, method or experience — not an item), as one question 신님 can ask themselves, with the video it came from.
    - 링크: one per report. A Drive URL as is; a GitHub path as
      `https://github.com/revechic22/data-platform/blob/claude/clever-pasteur-mmjyub/<path>`.
    - If a radar did not run or failed (no report this week), say so in one line.
