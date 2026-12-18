@@ -33,6 +33,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("run", nargs="?"); ap.add_argument("--week", action="store_true")
 ap.add_argument("--net"); ap.add_argument("--chars", type=int, default=160)
 ap.add_argument("--top", type=int, help="only the N items with the highest personal_score")
+ap.add_argument("--per-net", type=float, default=0.25, help="with --top: at most this share of N per net (then fill leftovers)")
 ap.add_argument("--titles", action="store_true"); ap.add_argument("--ids"); ap.add_argument("--stats", action="store_true")
 a = ap.parse_args()
 runs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "runs")
@@ -66,8 +67,17 @@ for it in items:
     it["_s"] = personal_score(it)
 order = [i for i in range(len(items)) if not a.net or items[i]["net"] == a.net]
 if a.top:
-    order = sorted(order, key=lambda i: -items[i]["_s"])[: a.top]
-    order.sort()
+    ranked = sorted(order, key=lambda i: -items[i]["_s"])
+    cap = max(1, int(a.top * a.per_net)) if not a.net else a.top
+    got, per, rest = [], {}, []
+    for i in ranked:  # cap each net so app store / apify cannot crowd out cafe posts
+        n = items[i]["net"]
+        if per.get(n, 0) < cap and len(got) < a.top:
+            got.append(i); per[n] = per.get(n, 0) + 1
+        else:
+            rest.append(i)
+    order = sorted(got + rest[: a.top - len(got)])
+    print("# per net: " + ", ".join(f"{n}={c}" for n, c in sorted(per.items())))
     print(f"# top {a.top} by personal_score (min score shown: {min(items[i]['_s'] for i in order)})")
 keep = set(order)
 for i, it in enumerate(items):

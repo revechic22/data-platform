@@ -13,7 +13,7 @@ A separate daily scheduled task runs the same collection every day, so the week 
 
 ## 2. Read (two stages; the week has thousands of items, most are noise)
 1. `python3 digest.py --week --stats` (counts and errors for the report).
-2. `python3 digest.py --week --top 600 --titles` and read every line. Lines are in collection order;
+2. `python3 digest.py --week --top 600 --titles` and read every line (no net takes more than 25% of the 600, so cafe posts are not crowded out by app store / Apify). Lines are in collection order;
    the second field is a heuristic "real person with a problem" score.
 3. `python3 digest.py --week --net apify --top 40` for rising paid tools.
 4. Pick the ~60 most promising ids and read them in full: `python3 digest.py --week --ids 1,2,3`.
