@@ -1,0 +1,96 @@
+{
+  "window_days": 8,
+  "kr_queries": {
+    "pay": [
+      "결제했는데",
+      "돈 아깝",
+      "구독 해지했",
+      "유료인데",
+      "돈 주고 샀는데",
+      "유료 결제했"
+    ],
+    "pain": [
+      "앱 없나요",
+      "프로그램 없나요",
+      "엑셀로 관리",
+      "일일이 손으로",
+      "자동으로 안되나요",
+      "사이트 없나요"
+    ]
+  },
+  "hn_queries": [
+    "\"would pay for\"",
+    "\"i'd pay for\"",
+    "\"is there a tool\"",
+    "\"wish there was\"",
+    "\"take my money\"",
+    "\"paying for\" alternative"
+  ],
+  "stackexchange_sites": [
+    "softwarerecs",
+    "webapps"
+  ],
+  "youtube": {
+    "queries": [
+      "subscription app worth it review",
+      "app I stopped paying for",
+      "유료 앱 후기 단점",
+      "구독 해지 후기 앱",
+      "有料アプリ レビュー 不満"
+    ],
+    "videos_per_query": 6,
+    "comments_per_video": 100,
+    "keywords": [
+      "wish",
+      "pay",
+      "paid",
+      "subscription",
+      "expensive",
+      "alternative",
+      "cancel",
+      "refund",
+      "missing",
+      "불편",
+      "결제",
+      "아쉽",
+      "비싸",
+      "대안",
+      "해지",
+      "환불",
+      "없나요",
+      "有料",
+      "不便",
+      "高い",
+      "解約"
+    ],
+    "comment_window_days": 30
+  },
+  "appstore": {
+    "storefronts": [
+      "kr",
+      "us",
+      "jp",
+      "gb",
+      "de",
+      "tw"
+    ],
+    "top_n_nongame": 12,
+    "max_rating": 2,
+    "skip_top": 30
+  },
+  "apify": {
+    "pages": 3,
+    "min_users30": 100,
+    "momentum": 2.0
+  },
+  "caps": {
+    "appstore": 150,
+    "apify": 40,
+    "kakao_blog": 80,
+    "youtube": 80,
+    "kakao_cafe": 80,
+    "naver": 120,
+    "hackernews": 60,
+    "stackexchange": 40
+  }
+}
