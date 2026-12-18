@@ -15,7 +15,14 @@ P={ # name:(geo key, kind, minutes, indoor?, priority)  priority: A=고정, W=�
 }
 EXTRA={"선물고팡 중문":(33.2444,126.4149),"귤따기(탐나는농장)":(33.4480,126.3585),"제주항공우주박물관":ll("제주항공우주박물관"),"아르떼뮤지엄":ll("아르떼뮤지엄 제주"),"화조원":ll("화조원"),"한담해안산책로":ll("한담해안산책로")}
 def pos(n): return EXTRA[n] if n in EXTRA else ll(P[n][0])
+import os as _os
+ROUTES=json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'routes.json')))
 def drive(a,b):
+    if a==b: return 0
+    k=a+'|'+b if a+'|'+b in ROUTES else b+'|'+a
+    if k in ROUTES: return 0 if ROUTES[k]==0 else ROUTES[k]+5
+    return est(a,b)
+def est(a,b):
     (y1,x1),(y2,x2)=pos(a),pos(b)
     d=math.hypot((y2-y1)*111,(x2-x1)*111*math.cos(math.radians(33.4)))*1.35
     return 0 if d<0.3 else round(d/45*60)+5
