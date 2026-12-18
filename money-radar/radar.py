@@ -7,14 +7,14 @@ session to score and report. Standard library only.
 
 Usage: python3 radar.py [--only net1,net2] [--dry]
 """
-import argparse, datetime as dt, hashlib, html, json, os, re, sys, time
+import argparse, datetime as dt, gzip, hashlib, html, json, os, re, shutil, sys, time
 import urllib.parse, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
 DATA = os.path.join(ROOT, "data")
 NOW = dt.datetime.now(dt.timezone.utc)
-SINCE = NOW - dt.timedelta(days=CFG["window_days"])
+SINCE = NOW - dt.timedelta(days=int(os.environ.get("RADAR_WINDOW_DAYS", CFG["window_days"])))
 TAG = re.compile(r"<[^>]+>")
 ERRORS = []
 
@@ -126,11 +126,16 @@ def net_kakao(kind):
     out = []
     for axis, qs in CFG["kr_queries"].items():
         for q in qs:
-            d = get(f"https://dapi.kakao.com/v2/search/{kind}?" + urllib.parse.urlencode({"query": f'"{q}"', "sort": "recency", "size": 50}))
-            for doc in d.get("documents", []):
-                if recent(doc.get("datetime")) and has_phrase(q, doc["title"], doc["contents"]):
-                    out.append(item(f"kakao_{kind}", "kr", axis, doc["title"], doc["contents"], doc["url"],
-                                    doc.get("datetime"), query=q, source=doc.get("blogname") or doc.get("cafename")))
+            for page in range(1, CFG.get("kakao_pages", 1) + 1):
+                d = get(f"https://dapi.kakao.com/v2/search/{kind}?" + urllib.parse.urlencode({"query": f'"{q}"', "sort": "recency", "size": 50, "page": page}))
+                docs = d.get("documents", [])
+                for doc in docs:
+                    if recent(doc.get("datetime")) and has_phrase(q, doc["title"], doc["contents"]):
+                        out.append(item(f"kakao_{kind}", "kr", axis, doc["title"], doc["contents"], doc["url"],
+                                        doc.get("datetime"), query=q, source=doc.get("blogname") or doc.get("cafename")))
+                # stop paging once results are older than the window or exhausted
+                if not docs or d["meta"].get("is_end") or not recent(docs[-1].get("datetime")):
+                    break
     return out
 
 
@@ -143,8 +148,8 @@ def net_naver():
     out = []
     for kind in ("blog", "cafearticle"):
         for axis, qs in CFG["kr_queries"].items():
-            for q in qs:
-                d = get(f"https://naverapihub.apigw.ntruss.com/search/v1/{kind}?" + urllib.parse.urlencode({"query": q, "display": 100, "sort": "sim"}), h)
+            for q, sort in ((q, so) for q in qs for so in ("sim", "date")):
+                d = get(f"https://naverapihub.apigw.ntruss.com/search/v1/{kind}?" + urllib.parse.urlencode({"query": q, "display": 100, "sort": sort}), h)
                 for it in d.get("items", []):
                     date = None
                     if it.get("postdate"):
@@ -210,6 +215,16 @@ def net_stackexchange():
     return out
 
 
+NOISE_T = re.compile(CFG["noise"]["title"]); NOISE_X = re.compile(CFG["noise"]["text"])
+
+
+def is_noise(it):
+    """Ads / SEO / service marketing. App Store, Apify, HN, SE items are never dropped here."""
+    if it["net"] not in ("kakao_blog", "kakao_cafe", "naver_blog", "naver_cafe"):
+        return False
+    return bool(NOISE_T.search(it["title"]) or NOISE_X.search(it["text"]))
+
+
 def balanced(items, cap):
     """Round-robin across groups (storefront+app, query, site) so one source can't fill the cap."""
     groups = {}
@@ -230,11 +245,17 @@ def main():
     args = ap.parse_args()
     runs = os.path.join(DATA, "runs"); os.makedirs(runs, exist_ok=True)
     prev_snap = None
-    snaps = sorted(f for f in os.listdir(runs) if os.path.exists(os.path.join(runs, f, "snapshot.json")))
+    # keep 35 days of raw runs in git; reports and history.md are kept forever
+    cutoff = (NOW - dt.timedelta(days=35)).strftime("%Y-%m-%d")
+    for f in os.listdir(runs):
+        if f < cutoff:
+            shutil.rmtree(os.path.join(runs, f), ignore_errors=True)
+    snaps = sorted(f for f in os.listdir(runs) if os.path.exists(os.path.join(runs, f, "snapshot.json.gz")))
     today = NOW.strftime("%Y-%m-%d")
-    snaps = [s for s in snaps if s != today]
+    week_ago = (NOW - dt.timedelta(days=6)).strftime("%Y-%m-%d")
+    snaps = [s for s in snaps if s <= week_ago]  # week-over-week, not day-over-day
     if snaps:
-        prev_snap = json.load(open(os.path.join(runs, snaps[-1], "snapshot.json"), encoding="utf-8"))
+        prev_snap = json.load(gzip.open(os.path.join(runs, snaps[-1], "snapshot.json.gz"), "rt", encoding="utf-8"))
     seen_path = os.path.join(DATA, "seen.txt")
     seen = set(open(seen_path).read().split()) if os.path.exists(seen_path) else set()
 
@@ -250,7 +271,7 @@ def main():
         "stackexchange": net_stackexchange,
     }
     only = set(args.only.split(",")) if args.only else None
-    all_items, counts = [], {}
+    all_items, counts, seen_new = [], {}, []
     for name, fn in nets.items():
         if only and name not in only:
             continue
@@ -258,28 +279,35 @@ def main():
             got = fn()
         except Exception as e:
             ERRORS.append(f"{name}: {type(e).__name__}: {e}"); got = []
-        fresh, dup = [], 0
+        fresh, dup, noise, hs = [], 0, 0, set()
         for it in got:
             h = hashlib.sha1(it["url"].encode()).hexdigest()[:16]
-            if h in seen or any(h == x.get("_h") for x in fresh):
+            if h in seen or h in hs:
                 dup += 1; continue
+            hs.add(h); seen_new.append(h)
+            if is_noise(it):
+                noise += 1; continue
             it["_h"] = h; fresh.append(it)
-        fresh = balanced(fresh, CFG["caps"].get(name, 80))
-        counts[name] = {"collected": len(got), "new": len(fresh), "already_seen": dup}
+        counts[name] = {"collected": len(got), "already_seen": dup, "noise_dropped": noise, "kept": len(fresh)}
         all_items += fresh
-        print(f"{name:14s} collected={len(got):4d} new={len(fresh):4d} seen={dup}", file=sys.stderr)
+        print(f"{name:14s} collected={len(got):4d} seen={dup:4d} noise={noise:4d} kept={len(fresh):4d}", file=sys.stderr)
 
     out = {"run_date": today, "window_from": SINCE.strftime("%Y-%m-%d"), "has_previous_run": bool(prev_snap),
            "counts": counts, "errors": ERRORS, "items": all_items}
     if args.dry:
         print(json.dumps(counts, ensure_ascii=False, indent=1)); return
     d = os.path.join(runs, today); os.makedirs(d, exist_ok=True)
-    json.dump(out, open(os.path.join(d, "candidates.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    json.dump(snap, open(os.path.join(d, "snapshot.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    old = os.path.join(d, "candidates.json.gz")
+    if os.path.exists(old):  # second run on the same day: keep earlier items
+        prev = json.load(gzip.open(old, "rt", encoding="utf-8"))
+        out["items"] = prev["items"] + out["items"]
+        out["errors"] = prev.get("errors", []) + out["errors"]
+    json.dump(out, gzip.open(os.path.join(d, "candidates.json.gz"), "wt", encoding="utf-8"), ensure_ascii=False)
+    json.dump(snap, gzip.open(os.path.join(d, "snapshot.json.gz"), "wt", encoding="utf-8"), ensure_ascii=False)
     with open(seen_path, "a") as f:
-        for it in all_items:
-            f.write(it["_h"] + "\n")
-    print(f"wrote {d}/candidates.json items={len(all_items)} errors={len(ERRORS)}", file=sys.stderr)
+        for h in seen_new:
+            f.write(h + "\n")
+    print(f"wrote {d}/candidates.json.gz items={len(all_items)} errors={len(ERRORS)}", file=sys.stderr)
     for e in ERRORS:
         print("  ERR", e, file=sys.stderr)
 
