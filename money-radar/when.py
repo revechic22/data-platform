@@ -5,10 +5,11 @@
   python3 when.py --card URL ...     # one line for a card's 시점: newest~oldest, and how many have no date
 
 Looks the URLs up in every data/runs/*/candidates.json.gz.
-Naver cafe search results carry no post date, so those print 날짜 모름: open the link in the
-Naver app (logged in) to see it, or treat the post's age as unknown.
+Naver cafe search results carry no post date. When 신님's Naver login cookie is saved as a network
+secret for apis.naver.com (header "Cookie"), cafe posts are looked up there; the proxy adds the
+cookie, this script never sees it. Without it (or for cafes 신님 has not joined) they print 날짜 모름.
 """
-import glob, gzip, json, os, sys
+import glob, gzip, json, os, re, sys, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"naver_cafe": "네이버 카페", "naver_blog": "네이버 블로그", "appstore": "앱스토어 리뷰",
@@ -33,6 +34,28 @@ def lookup(idx, url):
     return None
 
 
+UA = {"User-Agent": "Mozilla/5.0", "Referer": "https://cafe.naver.com/"}
+
+
+def cafe_date(url):
+    """Post date of a Naver cafe article via the cafe web API, or '' if not readable."""
+    m = re.match(r"https?://cafe\.naver\.com/([\w-]+)/(\d+)", url)
+    if not m:
+        return ""
+    try:
+        page = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15).read().decode("cp949", "ignore")
+        club = re.search(r"clubid=(\d+)", page).group(1)
+        api = f"https://apis.naver.com/cafe-web/cafe-articleapi/v2.1/cafes/{club}/articles/{m.group(2)}?useCafeId=true"
+        d = json.load(urllib.request.urlopen(urllib.request.Request(api, headers=UA), timeout=15))
+        ts = (d.get("result", {}).get("article") or {}).get("writeDate")
+        if ts:
+            import datetime
+            return datetime.datetime.fromtimestamp(ts / 1000, datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return ""
+
+
 def main():
     args = sys.argv[1:]
     card = args[:1] == ["--card"]
@@ -41,12 +64,14 @@ def main():
     dated, unknown, missing = [], [], []
     for u in urls:
         it = lookup(idx, u)
+        if not it and "cafe.naver.com" in u and cafe_date(u):
+            it = {"net": "naver_cafe", "date": cafe_date(u)}
         if not it:
             missing.append(u)
             if not card:
                 print(f"? 수집 기록 없음 · {u}")
             continue
-        d = (it.get("date") or "")[:10]
+        d = (it.get("date") or "")[:10] or (cafe_date(u) if "cafe.naver.com" in u else "")
         net = NAMES.get(it["net"], it["net"])
         (dated if d else unknown).append((d, net))
         if not card:
