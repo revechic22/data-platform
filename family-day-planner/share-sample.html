@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여의도 가족 모임 일정</title>
+<meta name="claude:search" content="두 가족이 함께 보는 주말 하루 일정 공유 페이지 예시. 시간순 일정, 장소마다 아기의자·주차·계단 같은 확인 정보와 후기 날짜, 출발 전 할 일, 걸러낸 장소를 보여 준다. 일정 문구와 답장을 복사해 메신저로 보낼 수 있다. 노란 띠와 둥근 글씨의 모바일 일정표.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16140f);--ink:light-dark(#1d1a16,#f4efe4);--sub:light-dark(#5d574d,#b9b1a2);
+--sun:light-dark(#ffd23f,#3a300c);--sunink:light-dark(#1d1a16,#ffe17a);
+--coral:light-dark(#e8452c,#ff7a5c);--line:light-dark(#ece6d8,#2e2a22);--card:light-dark(#fffaf0,#1f1c15);
+--ok:light-dark(#1f7a4a,#7fd9a6);--warn:light-dark(#b4380f,#ffab8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--sun);color:var(--sunink)}
+header h1{font-size:clamp(34px,7vw,52px)}
+.when{font-weight:700;margin:6px 0 18px}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.who li{background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}
+.sample{font-size:13px;margin:16px 0 0;opacity:.8}
+.copyrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:inherit;border-color:currentColor}
+button:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.toast{min-height:1.4em;font-size:14px;margin:8px 0 0}
+ol.tl{list-style:none;margin:0;padding:0;position:relative}
+ol.tl::before{content:"";position:absolute;left:58px;top:8px;bottom:8px;width:3px;background:var(--line);border-radius:2px}
+.stop{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 22px;padding:0 0 22px}
+.time{font-family:Jua,sans-serif;font-size:20px;text-align:right;padding-top:12px}
+.time small{display:block;font-family:"Noto Sans KR";font-size:13px;color:var(--sub)}
+.box{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.box::before{content:"";position:absolute;left:-18px;top:18px;width:13px;height:13px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px var(--bg)}
+.move .box{background:transparent;border-style:dashed}
+.move .box::before{background:var(--line)}
+.kind{font-size:13px;color:var(--sub);margin:0}
+.box h3{font-size:24px;margin:2px 0 4px}
+.box h3 a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px}
+.addr{font-size:14px;color:var(--sub);margin:0 0 10px}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.facts li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;font-size:15px}
+.facts b{font-weight:700}
+.y{color:var(--ok)}.n{color:var(--warn)}
+.facts span.d{color:var(--sub);font-size:13px;white-space:nowrap}
+.for{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.for li{font-size:13px;border-radius:999px;padding:3px 10px;background:var(--sun);color:var(--sunink)}
+.note{font-size:14px;margin:10px 0 0;color:var(--warn)}
+h2{font-size:30px;margin-bottom:14px}
+.todo{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.todo li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.todo input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--coral)}
+.todo label{cursor:pointer}
+.todo small{display:block;color:var(--sub);font-size:13px}
+.cut{list-style:none;padding:0;margin:0}
+.cut li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.cut li span:first-child{font-weight:700;text-decoration:line-through;text-decoration-color:var(--coral)}
+@media(max-width:520px){.cut li{grid-template-columns:1fr;gap:2px}}
+footer{font-size:13px;color:var(--sub)}
+.alt{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>토요일, 여의도에서 만나요</h1>
+  <p class="when">12월 26일(토) 12:00 – 18:30 · 차 2대 · 장소 3곳</p>
+  <ul class="who">
+    <li>할아버지 · 한식</li><li>할머니 · 계단 피하기</li><li>엄마 · 아빠</li><li>5살 · 어린이박물관</li><li>2살 · 낮잠 13:30–15:00</li>
+  </ul>
+  <div class="copyrow">
+    <button id="copyPlan" type="button">일정 문구 복사</button>
+    <button id="copyOk" class="ghost" type="button">“좋아요” 답장 복사</button>
+  </div>
+  <p class="toast" id="toast" role="status"></p>
+  <p class="sample">가상 약속으로 만든 예시입니다. 장소 정보는 카카오맵과 블로그 후기에서 가져왔습니다.</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <ol class="tl" id="tl"></ol>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>출발 전에 할 일</h2>
+  <ul class="todo" id="todo"></ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>이래서 뺐어요</h2>
+  <ul class="cut" id="cut"></ul>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <p>괄호 안 날짜는 그 정보가 나온 후기의 작성일입니다. 가게 사정은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요. 이동 시간은 거리로 어림한 값입니다.</p>
+</div></footer>
+
+<script>
+{
+const stops=[
+ {t:"12:00",e:"13:20",kind:"점심 · 한식",name:"고청담 여의도점",url:"http://place.map.kakao.com/204959468",addr:"서울 영등포구 국제금융로 39, 브라이튼 여의도 지하 1층",
+  facts:[["룸","y","독립된 룸 있음","2026-11"],["아기의자","y","있음","2026-10"],["주차","y","브라이튼 지하, 3시간 무료","2026-10"],["예약","y","예약 가능 · 콜키지 프리","2026-11"]],
+  for:["할아버지 한식","룸이라 아이들 편함","주차 걱정 없음"],note:""},
+ {move:true,t:"13:30",e:"14:00",kind:"이동 · 차로 약 4km",name:"국립중앙박물관으로",
+  facts:[],for:["2살은 차에서 낮잠 시작"],note:""},
+ {t:"14:00",e:"16:30",kind:"놀이 · 실내",name:"국립중앙박물관 어린이박물관",url:"http://place.map.kakao.com/8208781",addr:"서울 용산구 서빙고로 137",
+  facts:[["예약","n","필수 · 관람일 14일 전 0시 오픈","2026-12"],["재관람","n","다녀오면 60일 동안 다시 예약 불가","2026-12"],["유모차","y","유모차로 관람 가능","2026-12"],["편의","y","수유실 · 전자레인지 · 아기의자","2026-09"],["주차","y","첫 60분 1,000원, 이후 10분 500원","2026-11"]],
+  for:["5살 체험","2살은 유모차에서 계속 낮잠","겨울이라 실내"],note:"주차장에서 입구까지 걷는 거리는 후기로 확인하지 못했어요. 할머니는 입구 앞에서 먼저 내려 드리는 게 좋겠습니다."},
+ {move:true,t:"16:30",e:"17:00",kind:"이동 · 차로 약 4km",name:"마포로",facts:[],for:[],note:""},
+ {t:"17:00",e:"18:30",kind:"저녁 · 돼지갈비",name:"봉피양 마포점",url:"http://place.map.kakao.com/17060534",addr:"서울 마포구 토정로 308",
+  facts:[["아기의자","y","있음","2025-09"],["유모차","y","유모차 가능","2026-03"],["주차","y","매장 주차 · 발렛 3,000원","2026-12"],["굽기","y","직원이 구워 줌","2025-09"],["예약","y","캐치테이블 예약 추천","2026-12"]],
+  for:["고기는 구워 줘서 어른들 편함","일산 귀가 방향"],note:"2024년 후기에 계단 이야기가 있어요. 예약할 때 1층이나 엘리베이터 자리를 부탁해 주세요."}
+];
+const todo=[
+ ["국립중앙박물관 어린이박물관 예약","12월 12일 0시에 열렸어요. 남은 자리를 지금 확인해 주세요."],
+ ["고청담 룸 예약 (6명, 아기의자 1)","12:00, 어른 4 · 아이 2"],
+ ["봉피양 마포점 예약 (17:00)","1층 또는 엘리베이터 가까운 자리 요청"],
+ ["할머니 하차 위치 정하기","박물관 입구 앞에서 먼저 내려 드리기"]
+];
+const cut=[
+ ["청기와타운 마포점","매장 주차 불가, 주말마다 대기 (2026-12)"],
+ ["프릳츠 도화점","주차 불가, 실내 좌석이 계단 위 (2026-07)"],
+ ["서울형 키즈카페","보호자 1명만 함께 입장, 조부모님 같이 못 들어감 (2026-11, 다른 지점 후기)"],
+ ["도화아파트먼트","다른 지점 후기가 섞여 정보가 불확실"]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("tl").innerHTML=stops.map(s=>`
+<li class="stop${s.move?" move":""}">
+ <div class="time">${esc(s.t)}<small>${esc(s.e)}</small></div>
+ <div class="box">
+  <p class="kind">${esc(s.kind)}</p>
+  <h3>${s.url?`<a href="${esc(s.url)}">${esc(s.name)}</a>`:esc(s.name)}</h3>
+  ${s.addr?`<p class="addr">${esc(s.addr)}</p>`:""}
+  ${s.facts.length?`<ul class="facts">${s.facts.map(f=>`<li><b>${esc(f[0])}</b><span><span class="${f[1]}">${esc(f[2])}</span> <span class="d">(${esc(f[3])})</span></span></li>`).join("")}</ul>`:""}
+  ${s.for.length?`<ul class="for">${s.for.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  ${s.note?`<p class="note">${esc(s.note)}</p>`:""}
+ </div>
+</li>`).join("");
+document.getElementById("todo").innerHTML=todo.map((x,i)=>`<li><input type="checkbox" id="todo${i}"><label for="todo${i}">${esc(x[0])}<small>${esc(x[1])}</small></label></li>`).join("");
+document.getElementById("cut").innerHTML=cut.map(x=>`<li><span>${esc(x[0])}</span><span>${esc(x[1])}</span></li>`).join("");
+
+const toast=document.getElementById("toast");
+const planText=()=>["[12/26(토) 여의도 가족 모임]",...stops.filter(s=>!s.move).map(s=>`${s.t}–${s.e} ${s.name} (${s.addr})`),"","출발 전: 어린이박물관 예약 확인, 식당 2곳 예약"].join("\n");
+async function copy(text,msg){
+ try{await navigator.clipboard.writeText(text);toast.textContent=msg}
+ catch(e){toast.textContent="복사가 막혀 있어요. 길게 눌러 직접 복사해 주세요."}
+}
+document.getElementById("copyPlan").addEventListener("click",()=>copy(planText(),"일정 문구를 복사했어요. 카톡에 붙여 넣으세요."));
+document.getElementById("copyOk").addEventListener("click",()=>copy("일정 좋아요! 12/26 토요일 12시 고청담에서 봬요.","답장 문구를 복사했어요."));
+addEventListener("claude:export",e=>{
+ e.detail.setRows("#tl",stops.map(s=>({시간:`${s.t}–${s.e}`,장소:s.name,종류:s.kind,주소:s.addr||"",정보:s.facts.map(f=>`${f[0]}: ${f[2]} (${f[3]})`).join(" / "),참고:s.note,링크:s.url||""})));
+ e.detail.setRows("#todo",todo.map((x,i)=>({할일:x[0],설명:x[1],완료:document.getElementById("todo"+i).checked?"예":"아니요"})));
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
